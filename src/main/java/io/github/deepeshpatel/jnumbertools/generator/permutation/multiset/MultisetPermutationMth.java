@@ -4,7 +4,7 @@
  */
 package io.github.deepeshpatel.jnumbertools.generator.permutation.multiset;
 
-import io.github.deepeshpatel.jnumbertools.base.Calculator;
+import io.github.deepeshpatel.jnumbertools.datastructure.Calculator;
 import io.github.deepeshpatel.jnumbertools.generator.base.Util;
 
 import java.math.BigInteger;
@@ -13,14 +13,15 @@ import java.util.*;
 /**
  * Generates every mᵗʰ multiset permutation in lexicographical order, starting from a specified rank.
  * <p>
- * This class produces permutations of a multiset with specified multiplicities, output as frequency maps,
- * in lexicographical order or by rank. The number of permutations is given by the multinomial coefficient
- * divided by m for every mᵗʰ permutation:
+ * This class produces permutations of a multiset with specified multiplicities, returning each permutation as a list of elements,
+ * in lexicographical order, selecting ranks {@code start}, {@code start + increment},
+ * {@code start + 2 * increment}, and so on, while the rank remains below the total count.
  * </p>
  * <p>
- * <strong>Formula:</strong> Total permutations = n!/(n₁!·n₂!·...·nₖ!)/m
- * <br>
- * where nᵢ are the multiplicities of each distinct element.
+ * <strong>Total available permutations:</strong>
+ * {@code N = n!/(n₁!·n₂!·...·nₖ!)}, where nᵢ are the multiplicities.
+ * The number emitted is {@code 0} when {@code start >= N}; otherwise it is
+ * {@code floor((N - 1 - start) / increment) + 1}.
  * </p>
  * <p>
  * <strong>Performance:</strong>
@@ -31,7 +32,6 @@ import java.util.*;
  *   <li>Space Complexity: O(L + T), for the output/index arrays and frequency counts</li>
  *   <li>Memory Efficient: Generates permutations on-demand</li>
  * </ul>
- * </p>
  * <p>
  * <strong>Example:</strong> For multiset {A:2, B:1, C:1} with m=2, start=0:
  * Generates 0th, 2nd, 4th... permutations instead of all 12 permutations.

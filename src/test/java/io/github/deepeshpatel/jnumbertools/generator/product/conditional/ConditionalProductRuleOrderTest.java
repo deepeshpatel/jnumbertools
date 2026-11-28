@@ -4,7 +4,8 @@
  */
 package io.github.deepeshpatel.jnumbertools.generator.product.conditional;
 
-import io.github.deepeshpatel.jnumbertools.base.JNumberTools;
+import io.github.deepeshpatel.jnumbertools.entrypoint.Product;
+
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
@@ -62,7 +63,7 @@ class ConditionalProductRuleOrderTest {
     }
 
     private static ConditionalProductBuilder build(List<Rule> rules, List<List<Integer>> dimensions) {
-        ConditionalProductBuilder builder = JNumberTools.cartesianProduct().conditionalProductOf(dimensions.get(0));
+        ConditionalProductBuilder builder = Product.conditional(dimensions.get(0));
         for (int d = 1; d < DIMENSIONS; d++) builder = builder.and(dimensions.get(d));
         for (Rule rule : rules) {
             builder = builder.when(dimensions.get(rule.triggerDim())).isOneOf(rule.trigger().toArray())
@@ -164,7 +165,7 @@ class ConditionalProductRuleOrderTest {
     @Test
     void everyIntermediateBuilderKeepsTheOrderToo() throws ReflectiveOperationException {
         List<List<Integer>> dimensions = newDimensions();
-        ConditionalProductBuilder builder = JNumberTools.cartesianProduct().conditionalProductOf(dimensions.get(0));
+        ConditionalProductBuilder builder = Product.conditional(dimensions.get(0));
         for (int d = 1; d < DIMENSIONS; d++) builder = builder.and(dimensions.get(d));
         List<Rule> shuffled = new ArrayList<>(RULES);
         Collections.shuffle(shuffled, new Random(5));

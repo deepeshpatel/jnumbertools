@@ -26,9 +26,7 @@ import java.util.RandomAccess;
  * @param <E> the element type
  * @author Deepesh Patel
  */
-public final class Tuple<E> extends AbstractList<E> implements RandomAccess, Serializable {
-
-    private static final long serialVersionUID = 1L;
+public final class Tuple<E> extends AbstractList<E> implements RandomAccess {
 
     private final Object[] items;
 

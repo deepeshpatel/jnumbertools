@@ -1,378 +1,287 @@
-
 [Home](../../README.md)
 </br>[Permutation Generators](../permutations/README.md)
 </br>[Derangement Generators](../derangements/README.md)
 </br>[Combination Generators](../combinations/README.md)
 </br>[Set/Subset Generators](../sets/README.md)
+</br>[Cartesian Product Generators](../products/README.md)
 </br>[Math Functions](../calculator/README.md)
 </br>[Ranking Algorithms](../ranking/README.md)
 </br>[Number System Algorithms](../numbersystem/README.md)
 
 # Cartesian Product Generators
 
-JNumberTools provides the following generators for Cartesian products. All m<sup>th</sup> generators are BigInteger compatible, enabling rapid generation of Cartesian products at very large indices, such as 10<sup>100</sup>.
+The `Product` static entry point in `io.github.deepeshpatel.jnumbertools.entrypoint` provides three product builder families:
 
-**Currently Available Algorithms**
+1. **Simple Product** — generates the full Cartesian product.
+2. **Constrained Product** — uses combinations, multi-selections or subset ranges as product dimensions.
+3. **Pre-Compiled Conditional Product** — applies compiled conditions between dimensions, using either pairwise rules or the Lambda Engine.
 
-1. [Simple Cartesian Product](#1-simple-cartesian-product)
-    1. [Simple Cartesian product in lex order](#11-simple-cartesian-product-in-lex-order)
-    2. [Every m<sup>th</sup> simple Cartesian product in lex order](#12-m-th-simple-cartesian-product)
+## 1. Simple Product
 
-2. [Constrained Cartesian Product](#2-constrained-cartesian-product)
-    1. [Constrained Cartesian product in lex order](#21-constrained-cartesian-product-in-lex-order)
-    2. [Every m<sup>th</sup> constrained Cartesian product in lex order](#22-m-th-constrained-cartesian-product)
+Pass one list for each dimension. The lists are supplied in tuple order.
 
-3. [Compiled Product: pairwise conditional rules](#3-compiled-product-pairwise-conditional-rules)
-
-4. [Compound Product: nested Boolean rules](#4-compound-product-nested-boolean-rules)
-
-5. [Lambda Engine: predicate-to-constraint compiler](#5-lambda-engine-predicate-to-constraint-compiler)
-
-6. [Products of ranks, random choice and random sample](#6-products-of-ranks-random-choice-and-random-sample)
-
----
-
-### 1. Simple Cartesian Product
-
-#### 1.1 Simple Cartesian product in lex order
-
-A Cartesian Product of two sets A and B, denoted by A × B, is the set of all ordered pairs (a, b) where a ∈ A and b ∈ B. This API supports the Cartesian product of n different sets, allowing direct computation of A × B × C × D × ... in a single API call.
+### 1.1 Simple product in lexicographical order
 
 ```java
-// Every combination of 1 pizza base, 1 pizza crust, and 1 cheese
+// Every combination of 1 pizza size, 1 pizza crust, and 1 cheese
 var pizzaSize = List.of("Small", "Medium", "Large");
 var pizzaCrust = List.of("Flatbread", "Neapolitan", "Thin Crust");
 var cheese = List.of("Ricotta", "Mozzarella", "Cheddar");
 
-JNumberTools.cartesianProduct()
-   .simpleProductOf(pizzaSize)
-   .and(pizzaCrust)
-   .and(cheese)
-   .lexOrder()
-   .stream().forEach(System.out::println);
+Product.simple(pizzaSize, pizzaCrust, cheese)
+    .lexOrder()
+    .forEach(System.out::println);
 ```
 
-#### 1.2 m-th simple Cartesian product
+### 1.2 Every M-th simple product in lexicographical order
 
-Generates every m<sup>th</sup> Cartesian product starting from any chosen index in lexicographical order. This API directly generates the desired product without iterating through preceding values, making it highly efficient.
+`lexOrderMth(m, start)` generates every `m`-th product, beginning at the zero-based rank `start`.
 
 ```java
-// Every 10th combination of 1 pizza base, 1 pizza crust, and 1 cheese
-// starting from index 5 (zero-based) in lex order (i.e., the 6th, 16th, 26th, etc.)
-var pizzaSize = List.of("Small", "Medium", "Large");
-var pizzaCrust = List.of("Flatbread", "Neapolitan", "Thin Crust");
-var cheese = List.of("Ricotta", "Mozzarella", "Cheddar");
-
-JNumberTools.cartesianProduct()
-   .simpleProductOf(pizzaSize)
-   .and(pizzaCrust)
-   .and(cheese)
-   .lexOrderMth(10, 5)
-   .stream().forEach(System.out::println);
+// Every 10th product starting from zero-based rank 5 (5th, 15th, 25th, ...)
+Product.simple(pizzaSize, pizzaCrust, cheese)
+    .lexOrderMth(BigInteger.TEN, BigInteger.valueOf(5))
+    .forEach(System.out::println);
 ```
 
-### 2. Constrained Cartesian Product
+The simple-product builder also supports `byRanks(...)`, `choice(...)`, `sample(...)`, `count()` and `isEmpty()`.
 
-Generates a Cartesian product with custom constraints, allowing selection of multiple items, distinct or repeated elements, and subsets within a specified range from each input set, in lexicographical order.
+## 2. Constrained Product
 
-The first dimension is started with one of four methods, and further dimensions are added with the matching `and...` methods:
+Use `Product.constrained()` to start a constrained product. Each dimension is defined by a combination or subset operation.
 
-| Start with | Adds a dimension with | Meaning |
-|---|---|---|
-| `constrainedProductOfDistinct(quantity, elements)` | `andDistinct(quantity, elements)` | `quantity` distinct elements (a combination) |
-| `constrainedProductOfMultiSelect(quantity, elements)` | `andMultiSelect(quantity, elements)` | `quantity` elements, repetition allowed |
-| `constrainedProductOfInRange(from, to, elements)` | `andInRange(from, to, elements)` | every subset whose size is in `[from, to]` |
+| First-dimension method | Meaning |
+|---|---|
+| `ofDistinct(quantity, elements)` | Fixed-size combinations without repetition |
+| `ofMultiSelect(quantity, elements)` | Fixed-size combinations with repetition |
+| `ofInRange(from, to, elements)` | Subsets whose sizes are in the inclusive range |
 
-`constrainedProductOf(quantity, elements)` is deprecated for removal; use `constrainedProductOfDistinct`, which behaves identically.
+Add subsequent dimensions with the corresponding `andDistinct`, `andMultiSelect` or `andInRange` methods.
 
-#### 2.1 Constrained Cartesian product in lex order
-
-Similar to the simple Cartesian product but allows selecting multiple items, repetitive elements, or items within a specified range from each set.
+### 2.1 Constrained product in lexicographical order
 
 ```java
 // All combinations of:
 // - any 1 pizza base
 // - any 2 distinct cheeses
 // - any 2 sauces (repetition allowed)
-// - any toppings in range 1 to 5
+// - any toppings in the inclusive range 1 to 5
 var pizzaBase = List.of("Small", "Medium", "Large");
-var cheese = List.of("Ricotta", "Mozzarella", "Cheddar");
-var sauce = List.of("Tomato Ketchup", "White Sauce", "Green Chutney");
+var cheeses = List.of("Ricotta", "Mozzarella", "Cheddar");
+var sauces = List.of("Tomato Ketchup", "White Sauce", "Green Chutney");
 var toppings = List.of("Tomato", "Capsicum", "Onion", "Corn", "Mushroom");
 
-JNumberTools.cartesianProduct()
-   .constrainedProductOfDistinct(1, pizzaBase)
-   .andDistinct(2, cheese)
-   .andMultiSelect(2, sauce)
-   .andInRange(1, 5, toppings)
-   .lexOrder()
-   .stream().forEach(System.out::println);
+Product.constrained()
+    .ofDistinct(1, pizzaBase)
+    .andDistinct(2, cheeses)
+    .andMultiSelect(2, sauces)
+    .andInRange(1, 5, toppings)
+    .lexOrder()
+    .forEach(System.out::println);
 ```
 
-#### 2.2 m-th constrained Cartesian product
-
-Generates every m<sup>th</sup> constrained Cartesian product directly without calculating preceding values. This API supports BigInteger, enabling efficient generation of products at extremely large indices, such as every 10<sup>18</sup>th or 10<sup>100</sup>th combination.
+### 2.2 Every M-th constrained product in lexicographical order
 
 ```java
-// Every 10^18th lexicographical combination of:
-// - any 10 distinct small alphabets
-// - any 12 distinct capital alphabets
-// - any 3 symbols (repetition allowed)
-// - all subsets in size range [10, 20] of numbers in [0, 20)
-var smallAlphabets = IntStream.rangeClosed('a', 'z').mapToObj(c -> (char) c).toList();
-var capitalAlphabets = IntStream.rangeClosed('A', 'Z').mapToObj(c -> (char) c).toList();
+// Every 10^18th lexicographical product, starting at rank zero.
+var smallAlphabets = IntStream.rangeClosed('a', 'z')
+    .mapToObj(c -> (char) c).toList();
+var capitalAlphabets = IntStream.rangeClosed('A', 'Z')
+    .mapToObj(c -> (char) c).toList();
 var symbols = List.of('~', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')');
-var numbers = IntStream.rangeClosed(0, 20).boxed().toList();
+var numbers = IntStream.range(0, 20).boxed().toList();
 
-JNumberTools.cartesianProduct()
-   .constrainedProductOfDistinct(10, smallAlphabets) // distinct
-   .andDistinct(12, capitalAlphabets) // distinct
-   .andMultiSelect(3, symbols) // repetition allowed
-   .andInRange(10, 20, numbers) // all subsets in size range
-   .lexOrderMth(1_000_000_000_000_000_000L, 0)
-   .stream().forEach(System.out::println);
+Product.constrained()
+    .ofDistinct(10, smallAlphabets)
+    .andDistinct(12, capitalAlphabets)
+    .andMultiSelect(3, symbols)
+    .andInRange(10, 20, numbers)
+    .lexOrderMth(
+        BigInteger.valueOf(1_000_000_000_000_000_000L),
+        BigInteger.ZERO)
+    .forEach(System.out::println);
 ```
 
-### 3. Compiled Product: Pairwise Conditional Rules
+A shared `Calculator` can be supplied through `Product.constrained(calculator)` when combinatorial caches should be reused across constrained-product factories.
 
-A compiled Cartesian product restricted by pairwise rules between two dimensions, for example "if the network is 4G, the
-OS cannot be Linux". It counts, orders, ranks and samples only the valid tuples, **without generating and
-filtering the full product**, so it stays fast when the full product is huge and most of it is invalid.
+## 3. Pre-Compiled Conditional Product
+
+Use `Product.conditional(dimensions...)` to create a product whose valid tuples are determined by conditions. Conditions are compiled before traversal, allowing invalid branches to be pruned without first generating complete tuples.
+
+### 3.1 Pairwise precompiled conditional product
+
+Pairwise rules express relationships between two dimensions using the values that satisfy the business requirement.
 
 ```java
-var os = List.of("Windows", "macOS", "Linux");
-var browser = List.of("Chrome", "Safari", "Firefox");
-var network = List.of("WiFi", "4G");
+var operatingSystems = List.of("Linux", "Windows", "macOS");
+var browsers = List.of("Firefox", "Safari", "Chrome");
+var networks = List.of("4G", "WiFi", "Ethernet");
 
-var configs = JNumberTools.cartesianProduct()
-        .conditionalProductOf(os, browser, network)
-        .when(browser).is("Safari").then(os).isOneOf("macOS")
-        .when(network).is("4G").then(os).isNoneOf("Linux")
-        .when(network).is("4G").then(browser).isNoneOf("Chrome");
-
-configs.count();                    // 10 (of 18 in the full product)
-configs.lexOrder().stream().forEach(System.out::println);
-// [Windows, Chrome, WiFi], [Windows, Firefox, WiFi], [Windows, Firefox, 4G], [macOS, Chrome, WiFi], ...
-
-configs.lexOrderMth(3, 1);          // every 3rd valid tuple, from rank 1
-configs.byRanks(List.of(BigInteger.TWO));
-configs.choice(2, new Random(42));  // uniform over the valid tuples
+Product.conditional(operatingSystems, browsers, networks)
+    .when(operatingSystems).is("Linux")
+    .then(browsers).isOneOf("Firefox", "Safari")
+    .lexOrder()
+    .forEach(System.out::println);
 ```
 
-**Traversal options.**
+The pairwise builder supports lexicographical traversal, every-M-th traversal, rank-based access, counting and random selection.
 
-- `lexOrder()` is the default and returns every valid tuple in lexicographic order.
-- `anyOrder()` returns every valid tuple exactly once, lazily and without an encounter-order guarantee.
-  It is useful when tuple order is not important. Its spliterator can partition work when consumed with
-  `stream().parallel()`; parallel execution is opt-in and is not guaranteed to use multiple workers.
-- `lexOrder(LexOrderStrategy.PRUNED_DFS)` selects dense relation rows when they fit the implementation's
-  memory cap, otherwise it falls back to `PRUNED_BITSET`.
-- `lexOrder(LexOrderStrategy.DP)` selects feasibility-guided traversal. The DP plan is also used for
-  exact counting and rank-based operations.
-- `lexOrder(LexOrderStrategy.ADAPTIVE, estimatedLimit)` selects the implementation-policy entry point.
-  In this version it resolves to `PRUNED_BITSET`; `estimatedLimit` is validated but does not select a
-  different strategy. This internal policy may change in later versions.
+### 3.2 Lambda Engine - for precompiled complex conditions
 
-The lexicographic strategy affects `lexOrder()` only. It does not change the semantics of
-`count()`, `byRanks(...)`, `lexOrderMth(...)`, `choice(...)` or `sample(...)`.
-
-
-**Reading a rule.** `when(A).is(x).then(B).isOneOf(y, z)` means: whenever the value chosen from `A` is `x`,
-the value chosen from `B` must be `y` or `z`. It says nothing about tuples where `A` is not `x`. All rules must
-hold together. The condition side offers `is`, `isNot`, `isOneOf`, `isNoneOf` and `isNotIn`, and so does the
-`then` side; the multi-value methods accept either varargs or a collection. `isNotIn(...)` is an alias
-of `isNoneOf(...)` and is retained as a familiar alternative name. Several rules may share the same trigger.
-
-**Dimensions are identified by list instance.** `when(...)` and `then(...)` take the same `List` object that was
-passed to `conditionalProductOf` or to `compoundProductOf(...)`. Using one list instance for two dimensions is ambiguous and is rejected.
-A rule value that is not in the dimension, or an empty list of values, is rejected, and so is a rule between a
-dimension and itself.
-
-**What it cannot do.**
-
-- Each pairwise rule relates two dimensions. A trigger involving three or more dimensions, or custom
-  predicates on individual dimensions, belongs in the compound conditional API below. Aggregate conditions
-  over a complete tuple (such as a sum across dimensions) are not supported by this API.
-- Rules that link dimensions in a loop are solved together as one block, so such a block is limited to 1,000,000
-  value combinations, and any two dimensions to 50,000,000 value pairs.
-- `lexOrder()` returns valid tuples in lexicographic order. `anyOrder()` returns the same valid tuple set exactly once but makes no encounter-order guarantee. Ranks used by `byRanks(...)` and `lexOrderMth(...)` are always positions in lexicographic order, so ranks change when rules change.
-- When almost every tuple is valid, a plain filter over a simple product is about as fast. The advantage grows as
-  the rules remove more of the space.
-
-### 4. Compound Product: Nested Boolean Rules
-
-For rules whose trigger depends on multiple dimensions or requires nested Boolean
-grouping, use the separate `compoundProductOf(...)` entry point with a composed
-`Condition`. Its concrete `CompoundConditionalProductBuilder` exposes lazy
-generation, exact counting and emptiness checks. Use this declarative form when the rule can be expressed clearly as nested `AND`/`OR` conditions.
+Use `withLambda(...)` when a condition involves multiple dimensions and is more naturally expressed as a predicate. Typed whole-product predicate overloads are available for one through five dimensions; the no-argument `withLambda()` form provides an array-based predicate for arbitrary dimension counts.
 
 ```java
-var os = List.of("Windows", "macOS", "Linux");
-var browser = List.of("Chrome", "Safari", "Firefox");
-var database = List.of("PostgreSQL", "Oracle");
-
-import static io.github.deepeshpatel.jnumbertools.generator.product.conditional.Condition.condition;
-
-var trigger = condition(browser).is("Safari").and(condition(os).is("Windows"))
-        .or(condition(browser).is("Chrome").and(condition(os).is("Linux")));
-
-var products = JNumberTools.cartesianProduct()
-        .compoundProductOf(os, browser, database)
-        .when(trigger)
-        .then(database).isNot("PostgreSQL");
-
-products.count();                     // exact count, without generating tuples
-products.isEmpty();                   // whether any valid tuple exists
-products.generate().stream().forEach(System.out::println);
+Product.conditional(operatingSystems, browsers, networks)
+    .withLambda(operatingSystems, browsers, networks)
+    .when((os, browser, network) ->
+        !os.equals("Linux") || browser.equals("Firefox") || browser.equals("Safari"))
+    .lexOrder()
+    .forEach(System.out::println);
 ```
 
-The trigger above means
-`(browser = Safari AND os = Windows) OR (browser = Chrome AND os = Linux)`.
-Conditions can be nested to express either grouping order, for example
-`A AND (B OR C)` or `(A OR B) AND C`. The consequence applies when the
-composed trigger matches. Multiple completed rules are combined with AND.
+Scoped predicates can also be declared with `.when(dimensions...).matches(predicate)` when the predicate depends only on selected dimensions. Lambda predicates are compiled into constraints, subject to the documented probe limit; this is not an unbounded general-purpose constraint solver.
 
-Atomic conditions can also use `matches(Predicate<? super T>)` for custom
-logic on one dimension. This predicate receives one value from that dimension;
-it is not a joint predicate over multiple dimensions. The dimension is explicit,
-so the compiler evaluates the predicate against that dimension's values and
-compiles the matching positions before tuple generation:
+For example, each rule below receives only the values from its named dimensions:
 
 ```java
-var trigger = condition(browser).matches(value -> value.startsWith("Ch"))
-        .and(condition(memory).matches(value -> value >= 16));
+var os = List.of("Linux", "Windows", "macOS");
+var browser = List.of("Firefox", "Chrome", "Safari");
+var network = List.of("WiFi", "Ethernet", "4G");
+var database = List.of("PostgreSQL", "MySQL", "MongoDB");
+var region = List.of("US", "EU", "APAC");
+
+var browserAccepted = Set.of("Firefox", "Chrome");
+var networkAccepted = Set.of("WiFi", "Ethernet");
+var databaseAccepted = Set.of("PostgreSQL", "MySQL");
+var regionAccepted = Set.of("US", "EU");
+var linux = "Linux";
+
+Product.conditional(os, browser, network, database, region)
+    .withLambda(os, browser, network, database, region)
+    .when(os, browser).matches((system, selectedBrowser) ->
+        browserAccepted.contains(selectedBrowser))
+    .when(os, network).matches((system, selectedNetwork) ->
+        !linux.equals(system) || networkAccepted.contains(selectedNetwork))
+    .when(os, database).matches((system, selectedDatabase) ->
+        databaseAccepted.contains(selectedDatabase))
+    .when(os, region).matches((system, selectedRegion) ->
+        regionAccepted.contains(selectedRegion))
+    .lexOrder()
+    .forEach(System.out::println);
 ```
 
-The predicate is evaluated when the condition is attached through `.when(trigger)`,
-once for each position in the builder's dimension snapshot, not during tuple
-generation. Predicates should be deterministic and side-effect-free. The generic
-factory infers the predicate's value type from the dimension list.
+The Lambda Engine supports lexicographical traversal, every-M-th traversal, rank-based access, counting and random selection. Its `anyOrder()` operation does not guarantee lexicographical order.
 
-`generate()` returns a lazy, re-iterable generator. It produces each valid tuple once,
-but makes no encounter-order guarantee. Lexicographic traversal, rank-based operations,
-random choice and sampling are deliberately not exposed by this builder. Use
-`conditionalProductOf(...)` for pairwise rules and its lexicographic/rank-based APIs.
+### 3.3 Compilation limits and a hybrid pattern for conditions that do not decompose
 
-Compound trigger scopes are compiled as bounded joint-assignment nodes. The dimensions in
-a rule's scope are enumerated together, so the product of their sizes is subject to the
-1,000,000 combination limit (`MAX_LOOP_COMBINATIONS`). If two of those dimensions are also
-linked by a chain of pairwise rules, the dimensions of that chain are enumerated as a
-separate node, joined to the scope's node by the rules between them: the chain is not merged
-into the scope. Each node is subject to the same combination limit, and the pair of nodes to
-the 50,000,000 value-pair limit (`MAX_PAIR_CELLS`). When a chain passes through the scopes
-of several compound rules, the dimensions on that cycle are enumerated together.
+The conditional-product implementation uses different safeguards for different stages of compilation. These limits address different sources of computational and memory cost; they should not be treated as one interchangeable limit.
 
-### 5. Lambda Engine: Predicate-to-Constraint Compiler
+**Lambda predicate probe limit — 1,000,000**
 
-Use the Lambda Engine when the rules are too complex to express clearly with the pairwise
-Compiled Product or the declarative nested conditions of the Compound Product. It provides
-the flexibility of writing rules in a lambda style while retaining readable code and the
-existing constraint engine's pruning and optimized execution path.
+A Lambda rule is compiled by treating the last dimension in its scope as the target and the preceding dimensions as its antecedent. The predicate is evaluated once for every combination of antecedent values and every value of the target dimension:
 
-The key design point is that this is **not a predicate filter applied to every generated tuple**.
-Each lambda rule is compiled when the rule is added. The builder enumerates the combinations
-of values in the rule's declared scope, evaluates the predicate, and converts the result into
-the same internal constraint representation used by the Compound Product. Subsequent
-generation, counting and emptiness checks use those compiled constraints; they do not invoke
-the predicate again.
+`antecedent combinations × target values`
 
-#### Typed rule over two dimensions
+The total number of predicate probes is capped at 1,000,000. A rule that would exceed this limit is rejected during builder construction, with the required probe count reported in the exception message.
 
-For exactly two dimensions, the predicate is a typed `BiPredicate`:
+For example:
+
+| Lambda scope | Dimension sizes | Predicate probes |
+|---|---:|---:|
+| 2 dimensions | 100 × 100 | 10,000 |
+| 3 dimensions | 100 × 100 × 100 | 1,000,000 |
+| 4 dimensions | 50 × 50 × 20 × 20 | 1,000,000 |
+| 4 dimensions | 100 × 100 × 100 × 100 | 100,000,000 |
+
+The limit applies to scoped Lambda predicates too. Restricting a predicate to fewer dimensions reduces the number of probes, but does not remove the limit. A two-dimension Lambda predicate, for example, is still subject to the same probe limit.
+
+**Contracted loop-block enumeration limit — 1,000,000**
+
+After rules are compiled, the constraint graph groups dimensions that must be enumerated together into loop blocks. The product of the original dimension sizes in a multi-dimension loop block is also bounded by 1,000,000 combinations.
+
+This is a separate limit from Lambda predicate probing. A set of individually acceptable rules can still create a loop block whose combined dimension product exceeds this limit.
+
+**Combined pair-table limit — 50,000,000 cells**
+
+When multiple rules connect the same pair of contracted blocks, the implementation may need a combined table representing pairs of their joint assignments. The size of this table is bounded by 50,000,000 cells.
+
+This is another separate safeguard. Whether it applies depends on the structure of the constraint graph.
+
+#### Decomposing conditions into independent pairwise rules
+
+Many multi-dimension conditions are actually several independent two-dimension rules sharing a common trigger. These can be decomposed when the original condition is a conjunction (AND) of independently-checkable conditions.
 
 ```java
-var cores = List.of(1, 2, 4, 8);
-var memoryGb = List.of(2, 4, 8, 16);
+// One four-dimension-looking rule...
+.when((os, browser, network, database) ->
+    accepted(os, browser) && accepted(os, network) && accepted(os, database))
 
-var products = JNumberTools.cartesianProduct()
-        .withLambda(cores, memoryGb)
-        .when(cores, memoryGb).matches((c, m) -> c * m <= 256);
-
-products.count();                    // exact count
-products.isEmpty();                  // whether any valid tuple exists
-products.generate().stream().forEach(System.out::println);
+// ...is equivalent to three independent two-dimension rules,
+// because registered rules combine by intersection (AND).
+.when(os, browser).matches((o, b) -> accepted(o, b))
+.when(os, network).matches((o, n) -> accepted(o, n))
+.when(os, database).matches((o, d) -> accepted(o, d))
 ```
 
-#### Joint predicate over three or more dimensions
+Each two-dimension Lambda rule is compiled into a lightweight binary relation table rather than a multi-trigger rule. This avoids combining those independent rules into one larger multi-trigger scope merely because they share a dimension.
 
-For an arbitrary number of dimensions, the predicate receives an `Object[]` in the same
-order as the dimensions passed to `when(...)`:
+However, each scoped Lambda predicate still has to evaluate its own antecedent combinations against its target values and is subject to the 1,000,000 probe limit. The resulting constraint graph is also subject to the loop-block and combined pair-table limits described above.
+
+This decomposition only works for conditions that are conjunctive (AND) across independently-checkable dimension pairs. It does **not** work for a condition that is a disjunction (OR) spanning three or more dimensions, such as "valid if the browser is accepted **or** the network is accepted **or** the database is accepted."
+
+Splitting an OR into separate rules is incorrect, not just inefficient: the builder combines separately registered rules by intersection, so two rules meant to express an OR would silently produce the AND of both conditions instead. A condition like this must be evaluated jointly, and if it spans enough dimensions at large enough sizes, it can exceed the probe limit with no equivalent pairwise rewrite.
+
+#### Hybrid approach for non-decomposable conditions
+
+When the non-decomposable part exceeds the Lambda probe limit, and an exact `count()`, `byRanks(...)` or `lexOrder()` traversal over the fully filtered result is not required, apply that part as a plain stream filter on top of `anyOrder()`. The builder can still prune whatever part of the condition is compilable.
 
 ```java
-var cores = List.of(1, 2, 4, 8);
-var memoryGb = List.of(2, 4, 8, 16);
-var budget = List.of(8, 16, 32);
-
-var products = JNumberTools.cartesianProduct()
-        .withLambda(cores, memoryGb, budget)
-        .when(cores, memoryGb, budget).matches(values -> {
-            int c = (Integer) values[0];
-            int m = (Integer) values[1];
-            int b = (Integer) values[2];
-            return c * m <= b;
-        })
-        .andWhen(memoryGb, budget).matches((m, b) -> m * 2 <= b);
-
-products.count();
-products.generate().stream().forEach(System.out::println);
+Product.conditional(os, browser, network, database, region)
+    // Compile whatever decomposes cleanly, so the builder still prunes these branches.
+    .when(os).is("Linux")
+    .then(database).isOneOf(databaseAccepted)
+    .anyOrder()
+    .stream()
+    // Apply the non-decomposable OR condition directly, tuple by tuple.
+    .filter(tuple -> browserAccepted.contains(tuple.get(1))
+            || networkAccepted.contains(tuple.get(2)))
+    .forEach(System.out::println);
 ```
 
-Additional dimensions can be appended with `and(list)`. Add further rules with
-`andWhen(...).matches(...)`. Every completed lambda rule must hold; rules are combined
-with AND.
+This never triggers Lambda compilation for the OR condition, so the Lambda probe limit does not apply to it. The cost is visiting every tuple that survives the compiled constraints, just as a manually pruned stream would have to do.
 
-**Compilation and limits.**
+The trade-off is that `count()`, `byRanks(...)` and exact-position `lexOrder()` access no longer reflect the tuples filtered out by the plain `.filter()` operation. Use this pattern only when `anyOrder()` traversal is sufficient and an exact count or rank over the fully filtered result is not required.
 
-- A two-dimension rule is compiled into pairwise constraints when possible.
-- A rule whose scope has more than two dimensions is compiled into a bounded joint constraint.
-- Compiling a rule is limited to 1,000,000 predicate probes (the product of the antecedent
-  combinations and target values). Narrow the scope or dimension sizes if this limit is exceeded.
-- Predicates must be deterministic and side-effect-free. For the `Object[]` form, read the
-  supplied values in scope order; do not mutate or retain the compilation array.
-- `generate()` is lazy and re-iterable and produces each valid tuple once, without an
-  encounter-order guarantee. The builder also exposes exact `count()` and `isEmpty()`.
-  Lexicographical traversal, rank-based access, choice and sampling are not exposed.
+## 4. Conditional Product vs. Pruned Stream Filtering
 
-**When to choose it.** Prefer the pairwise Compiled Product for straightforward two-dimension
-rules. Prefer the Compound Product when a rule is naturally expressed as nested Boolean
-conditions over dimensions. Use the Lambda Engine when the rule is genuinely joint logic
-(arithmetic, relational or application-specific computation) and the lambda makes that logic
-clearer than a condition tree.
+A conditional product expresses the validity rules directly and lets the builder perform pruning. A manually pruned stream must encode the filtering and pruning logic itself.
 
+| Aspect | Pre-Compiled Conditional Product | Pruned Stream Filtering |
+|---|---|---|
+| **Readability** | Conditions express the business requirement directly. | Pruning logic is more complex to write and maintain. |
+| **Filtering logic** | `matches()` expresses the condition that should be satisfied. | `filter()` requires the negated condition, making the filtering logic less readable. |
+| **Execution** | In the current benchmarks, around **2× faster** when more than 50% of tuples are valid; **many times faster** when fewer than 5% are valid. | Performance degrades as more invalid tuples must be visited and filtered. |
+| **Pruning** | Pruning is handled automatically by the builder. | The developer must implement pruning manually and may miss pruning opportunities. |
+| **Total count** | `count()` returns the exact count without enumerating the tuples. | Requires enumerating the stream. |
+| **Access by rank** | `byRanks(...)` retrieves requested ranks without generating all preceding tuples. | Requires enumeration to reach the requested position. |
 
-### 6. Products of ranks, random choice and random sample
+The performance figures reflect the workloads measured in the current JNumberTools benchmarks; actual results depend on dimension sizes, validity distribution and predicate cost.
 
-Simple, constrained and compiled products support `byRanks`, `choice` and `sample`. The Compound Product and Lambda Engine intentionally expose a smaller terminal API. `byRanks` returns the products at the given ranks, `choice` draws random products with replacement (duplicates possible), and `sample` draws random distinct products.
+## 5. Choosing a Product Builder
 
-```java
-var colors = List.of("Red", "Green", "Blue");
-var sizes = List.of("S", "M");
-var product = JNumberTools.cartesianProduct().simpleProductOf(colors).and(sizes);
+- Use **Simple Product** when every tuple in the Cartesian product is valid.
+- Use **Constrained Product** when dimensions are combinations, multi-selections or subsets within a size range.
+- Use **Pre-Compiled Conditional Product — Pairwise Rules** when validity depends on pairwise relationships between dimensions.
+- Use **Pre-Compiled Conditional Product — Lambda Engine** when validity is more naturally expressed as a predicate involving multiple dimensions.
 
-// The products at ranks 5 and 0: [Blue, M], [Red, S]
-product.byRanks(List.of(BigInteger.valueOf(5), BigInteger.ZERO))
-       .stream().forEach(System.out::println);
+The available terminal operations depend on the returned builder type. Consult the Javadoc for the exact builder contract rather than assuming all product builders expose identical methods.
 
-// 3 random products, duplicates possible
-product.choice(3, new Random(1)).stream().forEach(System.out::println);
-
-// 3 distinct random products
-product.sample(3, new Random(1)).stream().forEach(System.out::println);
-
-// The same operations on a constrained product (any 1 size, any 2 distinct cheeses)
-var cheese = List.of("Ricotta", "Mozzarella", "Cheddar");
-var constrained = JNumberTools.cartesianProduct()
-        .constrainedProductOfDistinct(1, sizes)
-        .andDistinct(2, cheese);
-constrained.byRanks(List.of(BigInteger.TWO)).stream().forEach(System.out::println); // [S, Mozzarella, Cheddar]
-```
-
-The number of products is available from `product.count()` (6 here).
 [Home](../../README.md)
 </br>[Permutation Generators](../permutations/README.md)
 </br>[Derangement Generators](../derangements/README.md)
 </br>[Combination Generators](../combinations/README.md)
 </br>[Set/Subset Generators](../sets/README.md)
+</br>[Cartesian Product Generators](../products/README.md)
 </br>[Math Functions](../calculator/README.md)
 </br>[Ranking Algorithms](../ranking/README.md)
 </br>[Number System Algorithms](../numbersystem/README.md)

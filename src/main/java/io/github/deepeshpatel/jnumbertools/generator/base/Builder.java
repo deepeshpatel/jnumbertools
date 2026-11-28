@@ -23,7 +23,12 @@ import java.util.Random;
  * Example usage:
  * <pre>
  * // Example with a concrete builder (e.g., UniquePermutationBuilder)
- * Builder&lt;String&gt; builder = new UniquePermutationBuilder&lt;&gt;(List.of("A", "B", "C"));
+ * import io.github.deepeshpatel.jnumbertools.datastructure.Calculator;
+ * import io.github.deepeshpatel.jnumbertools.generator.base.Builder;
+ * import io.github.deepeshpatel.jnumbertools.generator.permutation.unique.UniquePermutationBuilder;
+ * import java.math.BigInteger;
+ * import java.util.List;
+ * Builder&lt;String&gt; builder = new UniquePermutationBuilder&lt;&gt;(new Calculator(), List.of("A", "B", "C"));
  * builder.lexOrder().stream().forEach(System.out::println); // All permutations in lex order
  * builder.lexOrderMth(BigInteger.valueOf(2), BigInteger.ZERO).stream().forEach(System.out::println); // Every 2nd permutation
  * builder.byRanks(List.of(BigInteger.ZERO)).stream().forEach(System.out::println); // Permutations at specific ranks
@@ -111,7 +116,8 @@ public interface Builder<E> {
      * @param sampleSize the number of elements to generate
      * @param random the random generator to use
      * @return a generator producing random elements (duplicates allowed)
-     * @throws IllegalArgumentException if sampleSize is negative or random is null
+     * @throws IllegalArgumentException if sampleSize is not positive or the result domain is empty
+     * @throws NullPointerException if random is null
      */
     StreamableIterable<E> choice(int sampleSize, Random random);
 
@@ -121,7 +127,8 @@ public interface Builder<E> {
      * @param sampleSize the number of unique elements to generate
      * @param random the random generator to use
      * @return a generator producing unique random elements
-     * @throws IllegalArgumentException if sampleSize is negative, exceeds total count, or random is null
+     * @throws IllegalArgumentException if sampleSize is not positive, exceeds the total count, or the result domain is empty
+     * @throws NullPointerException if random is null
      */
     StreamableIterable<E> sample(int sampleSize, Random random);
 

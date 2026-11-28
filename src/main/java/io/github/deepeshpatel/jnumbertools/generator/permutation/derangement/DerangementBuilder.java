@@ -4,7 +4,7 @@
  */
 package io.github.deepeshpatel.jnumbertools.generator.permutation.derangement;
 
-import io.github.deepeshpatel.jnumbertools.base.Calculator;
+import io.github.deepeshpatel.jnumbertools.datastructure.Calculator;
 import io.github.deepeshpatel.jnumbertools.generator.base.Builder;
 import io.github.deepeshpatel.jnumbertools.generator.base.EveryMthIterable;
 import io.github.deepeshpatel.jnumbertools.generator.base.Util;
@@ -42,21 +42,21 @@ import java.util.Random;
  *
  * <h2>Usage</h2>
  * <pre>
- * Calculator calc = new Calculator();
+ * import io.github.deepeshpatel.jnumbertools.entrypoint.Derangement;
  *
  * // All derangements of {A, B, C, D}
- * new Derangements(calc).of("A", "B", "C", "D")
+ * Derangement.of("A", "B", "C", "D")
  *     .lexOrder()
  *     .forEach(System.out::println);
  *
  * // Every 3rd derangement of {0..9} starting from rank 0
- * new Derangements(calc).of(10)
+ * Derangement.of(10)
  *     .lexOrderMth(3, 0)
  *     .forEach(System.out::println);
  *
  * // 5 random derangements without replacement
- * new Derangements(calc).of("A", "B", "C", "D", "E")
- *     .sample(5)
+ * Derangement.of("A", "B", "C", "D", "E")
+ *     .sample(5, new java.util.Random())
  *     .forEach(System.out::println);
  * </pre>
  *
@@ -73,7 +73,7 @@ import java.util.Random;
  *
  * @param <T> the element type
  * @author Deepesh Patel &amp; Aditya Patel
- * @see Derangement
+ * @see DerangementGenerator
  * @see DerangementByRanks
  * @see io.github.deepeshpatel.jnumbertools.numbersystem.derangadic.Derangadic
  */
@@ -97,11 +97,11 @@ public final class DerangementBuilder<T> implements Builder<T> {
     /**
      * Generates all derangements in lexicographical order.
      *
-     * @return a {@link Derangement} generator
+     * @return a {@link DerangementGenerator} generator
      */
     @Override
-    public Derangement<T> lexOrder() {
-        return new Derangement<>(elements, calculator);
+    public DerangementGenerator<T> lexOrder() {
+        return new DerangementGenerator<>(elements, calculator);
     }
 
     /**

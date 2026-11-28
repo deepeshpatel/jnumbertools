@@ -4,8 +4,8 @@
  */
 package io.github.deepeshpatel.jnumbertools.generator.permutation.multiset;
 
-import io.github.deepeshpatel.jnumbertools.base.Calculator;
-import io.github.deepeshpatel.jnumbertools.base.Permutations;
+import io.github.deepeshpatel.jnumbertools.datastructure.Calculator;
+import io.github.deepeshpatel.jnumbertools.builders.PermutationsBuilder;
 import io.github.deepeshpatel.jnumbertools.generator.base.StreamableIterable;
 
 import io.github.deepeshpatel.jnumbertools.datastructure.Tuple;
@@ -44,7 +44,7 @@ public abstract class AbstractMultisetPermutation<T> implements StreamableIterab
      * Constructs an {@code AbstractMultisetPermutation} instance with an insertion-ordered multiset.
      * <p>
      * <strong>For internal/library use only.</strong>
-     * Application code must use the {@link Permutations} builder instead.
+     * Application code must use the {@link PermutationsBuilder} builder instead.
      * </p>
      * <p>
      * This constructor assumes that the input has already been validated by the builder:
@@ -55,7 +55,6 @@ public abstract class AbstractMultisetPermutation<T> implements StreamableIterab
      * </ul>
      * Zero frequencies are permitted (element is ignored in generation but preserved for order).
      * An empty map is allowed and results in a single empty permutation.
-     * </p>
      *
      * @param multiset   a {@link LinkedHashMap} defining the multiset; keys determine lexicographical order,
      *                   values are non-negative frequencies (zero allowed)

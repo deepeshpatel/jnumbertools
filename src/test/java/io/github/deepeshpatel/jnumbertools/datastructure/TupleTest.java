@@ -81,7 +81,7 @@ class TupleTest {
         assertThrows(NoSuchElementException.class, it::next);
 
         List<Object> seen = new ArrayList<>();
-        t.forEach(seen::add);
+        seen.addAll(t);
         assertEquals(List.of("A", "B"), seen);
         assertEquals(List.of("A", "B"), t.stream().toList());
     }
@@ -102,17 +102,5 @@ class TupleTest {
         array[0] = "owner changed it";   // the caller handed the array over; this is what "no copy" means
         assertEquals("owner changed it", t.get(0));
         assertThrows(NullPointerException.class, () -> Tuple.wrap(null));
-    }
-
-    @Test
-    void survivesSerialization() throws Exception {
-        var t = tuple("A", 2);
-        var bytes = new ByteArrayOutputStream();
-        try (var out = new ObjectOutputStream(bytes)) {
-            out.writeObject(t);
-        }
-        try (var in = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
-            assertEquals(t, in.readObject());
-        }
     }
 }

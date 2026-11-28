@@ -4,7 +4,8 @@
  */
 package io.github.deepeshpatel.jnumbertools.generator.permutation.multiset;
 
-import io.github.deepeshpatel.jnumbertools.base.Calculator;
+import io.github.deepeshpatel.jnumbertools.datastructure.Calculator;
+import io.github.deepeshpatel.jnumbertools.builders.PermutationsBuilder;
 import io.github.deepeshpatel.jnumbertools.generator.base.Util;
 import io.github.deepeshpatel.jnumbertools.generator.permutation.iterator.UniquePermutationLexElementIterator;
 
@@ -20,12 +21,12 @@ import java.util.List;
  * (e.g., {A=2, B=1} → [A,A,B], [A,B,A], [B,A,A]). The total number of unique permutations is given by
  * the multinomial coefficient n! / ∏ (mᵢ!), where n = ∑mᵢ is the sum of frequencies and mᵢ are the frequencies
  * of distinct elements. Extends {@link AbstractMultisetPermutation} to leverage its sorting and multiset
- * management capabilities, ensuring consistent ordering via {@code Comparable}.
+ * management capabilities, using the insertion order of the map's keys.
  * </p>
  *
  * <p>
  * <strong>Note:</strong> This class is intended for internal use only and should not be instantiated directly.
- * Use {@link io.github.deepeshpatel.jnumbertools.base.Permutations#multiset(LinkedHashMap)} to create instances.
+ * Use {@link PermutationsBuilder#multiset(LinkedHashMap)} to create instances.
  * All parameter validation (null checks, non-negative frequencies, zero-frequency filtering) is handled by the builder.
  * </p>
  *
@@ -35,9 +36,9 @@ import java.util.List;
  * astronomically large numbers of permutations that cannot be enumerated in practice anyway.
  * </p>
  *
- * @param <T> the type of elements, must implement {@code Comparable} for lexicographical ordering
+ * @param <T> the element type; elements need not implement {@code Comparable}
  * @author Deepesh Patel
- * @see io.github.deepeshpatel.jnumbertools.base.Permutations#multiset(LinkedHashMap)
+ * @see PermutationsBuilder#multiset(LinkedHashMap)
  */
 public final class MultisetPermutation<T> extends AbstractMultisetPermutation<T> {
 

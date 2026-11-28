@@ -32,10 +32,7 @@ import java.util.function.Predicate;
  * var browser = List.of("Chrome", "Safari", "Firefox");
  * var network = List.of("WiFi", "4G");
  *
- * var configs = JNumberTools.cartesianProduct()
- *         .conditionalProductOf(os)
- *         .and(browser)
- *         .and(network)
+ * var configs = Product.conditional(os, browser, network)
  *         .when(browser).is("Safari").then(os).isOneOf("macOS")
  *         .when(os).is("Linux").then(browser).isNoneOf("Chrome")
  *         .when(network).is("4G").then(os).isNoneOf("Linux")
@@ -50,21 +47,18 @@ import java.util.function.Predicate;
  * <p>{@code when(A).is(x).then(B).isOneOf(y, z)} means: whenever the value chosen from {@code A}
  * is {@code x}, the value chosen from {@code B} must be {@code y} or {@code z}. Every completed
  * pairwise rule is combined with the other rules using AND. Dimensions are identified by the same
- * list instance passed to {@code conditionalProductOf} or {@code and}. For compound AND/OR trigger
- * expressions, use {@link CompoundConditionalProductBuilder} through
- * {@code compoundProductOf(...)}.</p>
+ * list instance passed to {@code Product.conditional(...)} or {@code and}. More complex joint predicates
+ * can be expressed through the Lambda Conditional Product API.</p>
  *
  * <h2>What is supported</h2>
  * <p>This builder supports pairwise rules expressed with {@code when(...).then(...)}.
  * It provides lexicographic and any-order traversal, exact counting, rank-based traversal,
- * and random choice and sampling. Compound trigger expressions are built with {@link Condition}
- * and attached through {@link CompoundConditionalProductBuilder}; that builder intentionally
- * provides generation, counting and emptiness checks without exposing rank-based or
- * lexicographic operations.</p>
+ * and random choice and sampling. Joint predicates can also be compiled through the Lambda Conditional
+ * Product API while retaining the same counting and traversal capabilities.</p>
  *
  * <h2>Practical performance guidance: dimension order</h2>
  * <p>Dimension declaration order can affect the amount of work required by lexicographic traversal.
- * The order is the order in which the dimensions are supplied to {@code conditionalProductOf(...)}
+ * The order is the order in which the dimensions are supplied to {@code Product.conditional(...)}
  * and {@link #and(List)}. It also defines the tuple positions and lexicographic encounter order, so
  * changing it changes the order (and positional meaning) of the generated tuples.</p>
  *
@@ -225,7 +219,7 @@ public final class ConditionalProductBuilder implements Builder<Object> {
         List<List<?>> lists = new ArrayList<>(count);
         lists.add(first);
         lists.add(second);
-        for (List<?> dimension : additional) lists.add(dimension);
+        lists.addAll(Arrays.asList(additional));
         return lists;
     }
 
@@ -248,7 +242,7 @@ public final class ConditionalProductBuilder implements Builder<Object> {
     /**
      * Starts a rule: {@code when(A).is(x).then(B).isOneOf(y, z)}.
      *
-     * @param dimension the same list instance that was passed to {@code conditionalProductOf} or
+     * @param dimension the same list instance that was passed to {@code Product.conditional(...)} or
      *                  {@code and}
      * @return the next step of the rule
      * @throws NullPointerException     if {@code dimension} is null
@@ -259,43 +253,9 @@ public final class ConditionalProductBuilder implements Builder<Object> {
         return new WhenDimension(ruleCompiler.indexOf(dimension), List.of(), false);
     }
 
-    /**
-     * Starts a rule from a composed {@link Condition}, built with nested {@code and(...)}/{@code or(...)}
-     * calls. A {@code Condition} can express arbitrary nesting, including AND inside OR and OR inside AND.
-     *
-     * @param condition the trigger condition; dimensions inside it are identified by the same list
-     *                   instances passed to {@code conditionalProductOf}/{@code compoundProductOf} or
-     *                   {@code and}
-     * @return the next step of the rule
-     * @throws NullPointerException     if {@code condition} is null
-     * @throws IllegalArgumentException if a dimension referenced inside {@code condition} is not one of
-     *                                  this product's dimensions, or a value is not a value of its dimension
-     */
-    Trigger when(Condition condition) {
-        Objects.requireNonNull(condition, "condition must not be null");
-        return new Trigger(resolve(condition));
-    }
-
-    /** Resolves {@code dimension} to its position, by the same list-instance identity rule as every other rule API. */
+    /** Resolves a dimension handle for the package-private Lambda builder. */
     int indexOfDimension(List<?> dimension) {
         return ruleCompiler.indexOf(dimension);
-    }
-
-    private List<List<MultiTriggerRule.Condition>> resolve(Condition condition) {
-        List<List<Condition.Leaf>> groups = condition.groups();
-        List<List<MultiTriggerRule.Condition>> resolved = new ArrayList<>(groups.size());
-        for (List<Condition.Leaf> group : groups) {
-            List<MultiTriggerRule.Condition> resolvedGroup = new ArrayList<>(group.size());
-            for (Condition.Leaf leaf : group) {
-                int dim = ruleCompiler.indexOf(leaf.dimension);
-                BitSet matching = leaf.predicate != null
-                        ? ruleCompiler.matching(dim, leaf.predicate)
-                        : ruleCompiler.matching(dim, leaf.values, leaf.negate);
-                resolvedGroup.add(new MultiTriggerRule.Condition(dim, matching));
-            }
-            resolved.add(resolvedGroup);
-        }
-        return resolved;
     }
 
     /** First step of a pairwise trigger condition. */
@@ -312,6 +272,14 @@ public final class ConditionalProductBuilder implements Builder<Object> {
 
         /** The chosen value equals {@code value}. */
         public Trigger is(Object value) { return trigger(List.of(nonNull(value)), false); }
+        /** The chosen value is greater than {@code value}, using its natural ordering. */
+        public Trigger isGreaterThan(Object value) { return trigger(ComparisonPredicates.greaterThan(value)); }
+        /** The chosen value is greater than or equal to {@code value}, using its natural ordering. */
+        public Trigger isGreaterThanOrEqual(Object value) { return trigger(ComparisonPredicates.greaterThanOrEqual(value)); }
+        /** The chosen value is less than {@code value}, using its natural ordering. */
+        public Trigger isLessThan(Object value) { return trigger(ComparisonPredicates.lessThan(value)); }
+        /** The chosen value is less than or equal to {@code value}, using its natural ordering. */
+        public Trigger isLessThanOrEqual(Object value) { return trigger(ComparisonPredicates.lessThanOrEqual(value)); }
         /** The chosen value is anything except {@code value}. */
         public Trigger isNot(Object value) { return trigger(List.of(nonNull(value)), true); }
         /** The chosen value is one of {@code values} (at least one is required). */
@@ -335,11 +303,18 @@ public final class ConditionalProductBuilder implements Builder<Object> {
                     new MultiTriggerRule.Condition(dim, ruleCompiler.matching(dim, values, negate)));
             return new Trigger(MultiTriggerRule.copyGroups(updated));
         }
+        private Trigger trigger(Predicate<Object> predicate) {
+            List<List<MultiTriggerRule.Condition>> updated = new ArrayList<>();
+            for (List<MultiTriggerRule.Condition> group : groups) updated.add(new ArrayList<>(group));
+            if (updated.isEmpty() || startsAlternative) updated.add(new ArrayList<>());
+            updated.get(updated.size() - 1).add(
+                    new MultiTriggerRule.Condition(dim, ruleCompiler.matching(dim, predicate)));
+            return new Trigger(MultiTriggerRule.copyGroups(updated));
+        }
     }
 
     /**
-     * A completed trigger expression. Pairwise triggers contain one atomic condition; compound
-     * triggers are created from a composed {@link Condition}.
+     * A completed pairwise trigger expression.
      */
     public final class Trigger {
         private final List<List<MultiTriggerRule.Condition>> groups;
@@ -359,7 +334,7 @@ public final class ConditionalProductBuilder implements Builder<Object> {
             int target = ruleCompiler.indexOf(dimension);
             for (List<MultiTriggerRule.Condition> group : groups) {
                 for (MultiTriggerRule.Condition condition : group) {
-                    if (condition.dimension == target) {
+                    if (condition.dimension() == target) {
                         throw new IllegalArgumentException("The target dimension must differ from every trigger dimension");
                     }
                 }
@@ -380,6 +355,14 @@ public final class ConditionalProductBuilder implements Builder<Object> {
 
         /** The value must equal {@code value}. */
         public ConditionalProductBuilder is(Object value) { return apply(List.of(nonNull(value)), false); }
+        /** The value must be greater than {@code value}, using its natural ordering. */
+        public ConditionalProductBuilder isGreaterThan(Object value) { return apply(ComparisonPredicates.greaterThan(value)); }
+        /** The value must be greater than or equal to {@code value}, using its natural ordering. */
+        public ConditionalProductBuilder isGreaterThanOrEqual(Object value) { return apply(ComparisonPredicates.greaterThanOrEqual(value)); }
+        /** The value must be less than {@code value}, using its natural ordering. */
+        public ConditionalProductBuilder isLessThan(Object value) { return apply(ComparisonPredicates.lessThan(value)); }
+        /** The value must be less than or equal to {@code value}, using its natural ordering. */
+        public ConditionalProductBuilder isLessThanOrEqual(Object value) { return apply(ComparisonPredicates.lessThanOrEqual(value)); }
         /** The value must be anything except {@code value}. */
         public ConditionalProductBuilder isNot(Object value) { return apply(List.of(nonNull(value)), true); }
         /** The value must be one of {@code values} (at least one is required). */
@@ -396,20 +379,27 @@ public final class ConditionalProductBuilder implements Builder<Object> {
         public ConditionalProductBuilder isNotIn(Collection<?> values) { return isNoneOf(values); }
 
         private ConditionalProductBuilder apply(Collection<?> values, boolean negate) {
-            BitSet allowed = ruleCompiler.matching(targetDim, values, negate);
+            return applyMatching(ruleCompiler.matching(targetDim, values, negate));
+        }
+
+        private ConditionalProductBuilder apply(Predicate<Object> predicate) {
+            return applyMatching(ruleCompiler.matching(targetDim, predicate));
+        }
+
+        private ConditionalProductBuilder applyMatching(BitSet allowed) {
             int singleTriggerDimension = -1;
             BitSet combinedTriggers = new BitSet();
             boolean pairwise = true;
             for (List<MultiTriggerRule.Condition> group : groups) {
                 BitSet groupValues = null;
                 for (MultiTriggerRule.Condition condition : group) {
-                    if (singleTriggerDimension < 0) singleTriggerDimension = condition.dimension;
-                    if (singleTriggerDimension != condition.dimension) {
+                    if (singleTriggerDimension < 0) singleTriggerDimension = condition.dimension();
+                    if (singleTriggerDimension != condition.dimension()) {
                         pairwise = false;
                         break;
                     }
-                    if (groupValues == null) groupValues = (BitSet) condition.values.clone();
-                    else groupValues.and(condition.values);
+                    if (groupValues == null) groupValues = (BitSet) condition.values().clone();
+                    else groupValues.and(condition.values());
                 }
                 if (!pairwise) break;
                 if (groupValues != null) combinedTriggers.or(groupValues);
@@ -441,26 +431,143 @@ public final class ConditionalProductBuilder implements Builder<Object> {
         return ConditionalProductGenerators.anyOrder(model);
     }
 
+    /**
+     * Switches to the array-based Lambda rule-definition style while retaining the dimensions and
+     * pairwise rules already configured on this builder. The predicate receives all current values
+     * as an {@code Object[]} and supports any number of dimensions.
+     *
+     * @return an array-based Lambda builder over the current conditional product
+     */
+    public LambdaConditionalProductBuilder.ArrayBased withLambda() {
+        if (dimensionCount() < 2) {
+            throw new IllegalStateException("The array-based Lambda API requires at least two dimensions; "
+                    + "use withLambda(dimension) for a one-dimensional product");
+        }
+        return new LambdaConditionalProductBuilder.ArrayBased(this);
+    }
+
+    /**
+     * Switches to a typed Lambda builder for one dimension.
+     *
+     * @param dimension the existing dimension, used to preserve its element type
+     * @param <A> element type
+     * @return a typed one-dimensional Lambda builder over this product
+     */
+    public <A> LambdaConditionalProductBuilder.Typed1<A> withLambda(List<A> dimension) {
+        requireLambdaDimensions(dimension);
+        return new LambdaConditionalProductBuilder.Typed1<>(this);
+    }
+
+    /**
+     * Switches to a typed Lambda builder for two dimensions.
+     *
+     * @param first the existing first dimension
+     * @param second the existing second dimension
+     * @param <A> first element type
+     * @param <B> second element type
+     * @return a typed two-dimensional Lambda builder over this product
+     */
+    public <A, B> LambdaConditionalProductBuilder.Typed2<A, B> withLambda(
+            List<A> first, List<B> second) {
+        requireLambdaDimensions(first, second);
+        return new LambdaConditionalProductBuilder.Typed2<>(this);
+    }
+
+    /**
+     * Switches to a typed Lambda builder for three dimensions.
+     *
+     * @param first the existing first dimension
+     * @param second the existing second dimension
+     * @param third the existing third dimension
+     * @param <A> first element type
+     * @param <B> second element type
+     * @param <C> third element type
+     * @return a typed three-dimensional Lambda builder over this product
+     */
+    public <A, B, C> LambdaConditionalProductBuilder.Typed3<A, B, C> withLambda(
+            List<A> first, List<B> second, List<C> third) {
+        requireLambdaDimensions(first, second, third);
+        return new LambdaConditionalProductBuilder.Typed3<>(this);
+    }
+
+    /**
+     * Switches to a typed Lambda builder for four dimensions.
+     *
+     * @param first the existing first dimension
+     * @param second the existing second dimension
+     * @param third the existing third dimension
+     * @param fourth the existing fourth dimension
+     * @param <A> first element type
+     * @param <B> second element type
+     * @param <C> third element type
+     * @param <D> fourth element type
+     * @return a typed four-dimensional Lambda builder over this product
+     */
+    public <A, B, C, D> LambdaConditionalProductBuilder.Typed4<A, B, C, D> withLambda(
+            List<A> first, List<B> second, List<C> third, List<D> fourth) {
+        requireLambdaDimensions(first, second, third, fourth);
+        return new LambdaConditionalProductBuilder.Typed4<>(this);
+    }
+
+    /**
+     * Switches to a typed Lambda builder for five dimensions.
+     *
+     * @param first the existing first dimension
+     * @param second the existing second dimension
+     * @param third the existing third dimension
+     * @param fourth the existing fourth dimension
+     * @param fifth the existing fifth dimension
+     * @param <A> first element type
+     * @param <B> second element type
+     * @param <C> third element type
+     * @param <D> fourth element type
+     * @param <E> fifth element type
+     * @return a typed five-dimensional Lambda builder over this product
+     */
+    public <A, B, C, D, E> LambdaConditionalProductBuilder.Typed5<A, B, C, D, E> withLambda(
+            List<A> first, List<B> second, List<C> third, List<D> fourth, List<E> fifth) {
+        requireLambdaDimensions(first, second, third, fourth, fifth);
+        return new LambdaConditionalProductBuilder.Typed5<>(this);
+    }
+
+    /**
+     * Ensures that the dimensions supplied for typed Lambda inference are exactly the dimensions
+     * already registered on this builder, in declaration order.
+     */
+    private void requireLambdaDimensions(List<?>... dimensions) {
+        Objects.requireNonNull(dimensions, "dimensions must not be null");
+        if (dimensions.length != dimensionCount()) {
+            throw new IllegalArgumentException("Typed Lambda entry point requires exactly "
+                    + dimensions.length + " dimensions, but this product has " + dimensionCount());
+        }
+        for (int i = 0; i < dimensions.length; i++) {
+            Objects.requireNonNull(dimensions[i], "dimension must not be null");
+            if (originals.get(i) != dimensions[i]) {
+                throw new IllegalArgumentException("Typed Lambda dimensions must be the same list instances "
+                        + "registered with this product, in declaration order");
+            }
+        }
+    }
+
     // Builder interface Methods
     /**
-     * Returns the valid tuples in lexicographic order using the {@link LexOrderStrategy#PRUNED_BITSET} strategy.
+     * Returns valid tuples in lexicographic order. Pairwise-only products use {@link LexOrderStrategy#PRUNED_BITSET};
+     * products containing multi-trigger Lambda rules use {@link LexOrderStrategy#DP}.
      *
-     * <p>This is the default and recommended strategy for ordinary lexicographic traversal. It checks constraints against the selected prefix and,
-     * lazily enables feasibility lookahead when traversal work indicates that pairwise prefix pruning has
-     * explored substantial dead-end work (more than 1,024 plus four times the tuples emitted so far; the trigger does
-     * not depend on the constraint graph's shape). Lookahead never changes the tuples returned or their order.
-     * It does not build exact completion counts.</p>
+     * <p>For pairwise-only rules, the default strategy checks constraints against the selected prefix and
+     * lazily enables feasibility lookahead after substantial dead-end work. It does not build exact completion
+     * counts. When multi-trigger Lambda rules are present, the builder selects DP because the pruned strategies
+     * operate on pairwise rules only.</p>
      *
      * <p>Use {@link #lexOrder(LexOrderStrategy)} to select {@link LexOrderStrategy#DP} explicitly, or
      * {@link #lexOrder(LexOrderStrategy, long)} to use the {@link LexOrderStrategy#ADAPTIVE} policy.
      * The lookahead threshold is an implementation choice and may change between versions.</p>
      *
      * @return a re-iterable generator of valid tuples in lexicographic order
-     * @throws UnsupportedOperationException if the product contains a compound trigger rule
      */
     @Override
     public StreamableIterable<Object> lexOrder() {
-        return lexOrder(LexOrderStrategy.PRUNED_BITSET);
+        return lexOrder(model.multiRules.isEmpty() ? LexOrderStrategy.PRUNED_BITSET : LexOrderStrategy.DP);
     }
 
     /**
@@ -496,8 +603,12 @@ public final class ConditionalProductBuilder implements Builder<Object> {
      * @throws IllegalArgumentException if {@code strategy} is {@code ADAPTIVE}
      */
     public StreamableIterable<Object> lexOrder(LexOrderStrategy strategy) {
-        requirePairwiseRulesForLexOrder();
         Objects.requireNonNull(strategy, "strategy");
+        if (!model.multiRules.isEmpty() && strategy != LexOrderStrategy.DP) {
+            throw new UnsupportedOperationException(
+                    "Multi-trigger Lambda rules require lexOrder(LexOrderStrategy.DP); " +
+                            "the pruned lexicographic strategies support pairwise rules only.");
+        }
         if (strategy == LexOrderStrategy.ADAPTIVE) {
             throw new IllegalArgumentException("ADAPTIVE requires an estimated traversal limit; use lexOrder(strategy, estimatedLimit)");
         }
@@ -523,7 +634,6 @@ public final class ConditionalProductBuilder implements Builder<Object> {
      * @throws IllegalArgumentException if the strategy is not {@code ADAPTIVE} or the estimate is negative
      */
     public StreamableIterable<Object> lexOrder(LexOrderStrategy strategy, long estimatedLimit) {
-        requirePairwiseRulesForLexOrder();
         Objects.requireNonNull(strategy, "strategy");
         if (strategy != LexOrderStrategy.ADAPTIVE) {
             throw new IllegalArgumentException("An estimated traversal limit is supported only with ADAPTIVE");
@@ -531,7 +641,8 @@ public final class ConditionalProductBuilder implements Builder<Object> {
         if (estimatedLimit < 0) {
             throw new IllegalArgumentException("estimatedLimit must be non-negative");
         }
-        return ConditionalProductGenerators.lexOrder(model, LexOrderStrategy.PRUNED_BITSET);
+        return ConditionalProductGenerators.lexOrder(
+                model, model.multiRules.isEmpty() ? LexOrderStrategy.PRUNED_BITSET : LexOrderStrategy.DP);
     }
 
     /**
@@ -602,13 +713,6 @@ public final class ConditionalProductBuilder implements Builder<Object> {
         return "ConditionalProductBuilder{dimensions=" + model.dimensions + ", linkedPairs=" + model.relations.size() + '}';
     }
 
-    private void requirePairwiseRulesForLexOrder() {
-        if (!model.multiRules.isEmpty()) {
-            throw new UnsupportedOperationException(
-                    "lexOrder() is not supported for compound conditions; use anyOrder() instead. " +
-                            "lexOrder() is available only for pairwise when().then() rules.");
-        }
-    }
 
     // ── Rule application ─────────────────────────────────────────────────────
 
@@ -618,16 +722,37 @@ public final class ConditionalProductBuilder implements Builder<Object> {
     }
 
     /**
-     * Compiles an arbitrary joint predicate over {@code scopeDims} into one or more multi-trigger rules:
-     * the same representation a compound {@link Condition} rule resolves into. The predicate is evaluated
+     * Filters a sole dimension while preserving the caller's original list as its identity handle.
+     */
+    ConditionalProductBuilder withUnaryLambdaRule(Predicate<Object> predicate) {
+        Objects.requireNonNull(predicate, "predicate must not be null");
+        if (model.dimensions.size() != 1) {
+            throw new IllegalStateException("A unary lambda predicate requires exactly one dimension");
+        }
+        List<Object> filtered = new ArrayList<>();
+        for (Object value : model.dimensions.get(0)) {
+            if (predicate.test(value)) filtered.add(value);
+        }
+        List<List<?>> copies = new ArrayList<>(model.dimensions);
+        copies.set(0, snapshot(filtered));
+        return new ConditionalProductBuilder(copies, originals);
+    }
+
+    int dimensionCount() {
+        return model.dimensions.size();
+    }
+
+    /**
+     * Compiles an arbitrary joint predicate over {@code scopeDims} into one or more multi-trigger rules.
+     * The predicate is evaluated
      * once per combination of the scope's dimensions, here, during compilation; it is never called again
      * during generation, counting, or emptiness checks.
      *
      * <h2>How this is compiled</h2>
      * <p>The last dimension in {@code scopeDims} is treated as the rule's target; the remaining dimensions
      * are its antecedent. Every combination of the antecedent dimensions' values is enumerated (bounded by
-     * {@link ConstraintGraph#MAX_LOOP_COMBINATIONS}, the same bound a compound rule's scope is checked
-     * against) and, for each one, the predicate is evaluated once per value of the target dimension to
+     * {@link ConstraintGraph#MAX_LOOP_COMBINATIONS}) and, for each one, the predicate is evaluated once
+     * per value of the target dimension to
      * determine that combination's allowed target values. Antecedent combinations that produce the same
      * allowed-target set are grouped into a single rule with one OR-group per combination, mirroring how
      * {@code .when(conditionA).then(dim).isX(); .when(conditionB).then(dim).isY();} compiles into separate
@@ -635,13 +760,12 @@ public final class ConditionalProductBuilder implements Builder<Object> {
      * target value is accepted contributes no rule at all, since it imposes no constraint.</p>
      *
      * <p>When the scope is exactly two dimensions (one antecedent, one target), each compiled group is
-     * routed to the lightweight binary {@code Relation} table instead of a multi-trigger rule — the same
-     * automatic pairwise detection {@code CompoundConditionalProductBuilder}'s {@code .then(dim).isX()}
-     * already performs for a single-dimension {@link Condition}. This keeps several independent two-dimension
+     * routed to the lightweight binary {@code Relation} table instead of a multi-trigger rule. This keeps
+     * several independent two-dimension
      * lambda rules that happen to share one dimension (e.g. four rules all triggered by the same {@code os})
      * from being merged into one oversized block purely because of how they were declared.</p>
      *
-     * <p>This gives the compiled rule the exact same downstream treatment as a compound rule: the
+     * <p>This gives the compiled rule the same downstream treatment as a multi-trigger Lambda rule: the
      * constraint graph folds its scope into one bounded, enumerated block, and the tree DP that backs
      * {@link #count()}/{@link #isEmpty()}/{@link #anyOrder()} treats that block as a single node with
      * precomputed, table-driven transitions — no interpreter re-evaluates the predicate while generating.</p>
@@ -649,10 +773,8 @@ public final class ConditionalProductBuilder implements Builder<Object> {
      * <p>A scope of a single dimension is rejected: {@code ConstraintPlan} does not run a rule through its
      * node enumeration for a single-dimension node, so such a rule would be enforced by traversal but
      * ignored by counting and unranking, giving inconsistent results between {@code lexOrder()},
-     * {@code count()} and {@code byRanks(...)}. Use {@link Condition#condition(List)} with
-     * {@code .matches(Predicate)} as a trigger for a rule on a separate target dimension through the
-     * compound-product API. That does not filter the trigger dimension itself; to filter values from a
-     * dimension, pre-filter its input list before building the product.</p>
+     * {@code count()} and {@code byRanks(...)}. To filter a single dimension, pre-filter its input list
+     * before building the product; unary predicates are also supported by the one-dimension Lambda API.</p>
      *
      * @param scopeDims positions of the dimensions the predicate jointly depends on, in declaration order;
      *                  must contain at least two positions (one antecedent plus the target) and no duplicates
@@ -716,9 +838,13 @@ public final class ConditionalProductBuilder implements Builder<Object> {
             totalProbes = antecedentCombos * targetSize;
         }
         if (totalProbes > ConstraintGraph.MAX_LOOP_COMBINATIONS) {
+            BigInteger probes = BigInteger.ONE;
+            for (int dim : scopeDims) probes = probes.multiply(BigInteger.valueOf(model.dimensions.get(dim).size()));
             throw new IllegalArgumentException("Compiling this lambda rule would need to probe the predicate "
-                    + "more than " + ConstraintGraph.MAX_LOOP_COMBINATIONS + " times (antecedent combinations "
-                    + "times target values); narrow the scope or its dimensions' sizes.");
+                    + probes + " times (antecedent combinations times target values), but the limit is "
+                    + ConstraintGraph.MAX_LOOP_COMBINATIONS + ". A predicate over all dimensions is compiled "
+                    + "over the whole product; use when(dim1, dim2, ...).matches(predicate) to cover only the "
+                    + "dimensions it depends on, or reduce the sizes of the dimensions it covers.");
         }
 
         // Nothing to compile when either side is empty. An empty antecedent dimension means there is no
@@ -760,10 +886,8 @@ public final class ConditionalProductBuilder implements Builder<Object> {
 
         ConditionalProductBuilder result = this;
         if (antecedentDims.length == 1) {
-            // Exactly one antecedent dimension and one target: the same shape compound's .then(dim).isX()
-            // detects as pairwise and routes to the lightweight binary relation table, never a block, so a
-            // lambda rule gets the identical treatment instead of being forced into block territory just
-            // because it was written as a lambda.
+            // Exactly one antecedent dimension and one target: route to the lightweight binary relation
+            // table rather than a multi-trigger block.
             int antecedentDim = antecedentDims[0];
             for (Map.Entry<BitSet, List<int[]>> entry : combosByAllowedTargets.entrySet()) {
                 BitSet triggerValues = new BitSet(antecedentSizes[0]);

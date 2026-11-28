@@ -4,302 +4,308 @@
  */
 package io.github.deepeshpatel.jnumbertools.generator.product.conditional;
 
+import io.github.deepeshpatel.jnumbertools.entrypoint.Product;
+
 import org.junit.jupiter.api.Test;
-
 import java.math.BigInteger;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static io.github.deepeshpatel.jnumbertools.TestBase.cartesianProduct;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LambdaConditionalProductBuilderTest {
-
     @Test
-    void twoDimensionLambdaRuleGeneratesAndCountsMatchingTuples() {
-        List<String> os = List.of("Windows", "macOS", "Linux");
-        List<String> browser = List.of("Chrome", "Safari", "Firefox", "Internet Explorer");
-
-        var product = cartesianProduct.withLambda(os, browser)
-                .when(os, browser).matches((o, b) -> {
-                    if (o.equals("Linux")) return b.equals("Firefox") || b.equals("Safari");
-                    if (o.equals("Windows")) return !b.equals("Internet Explorer");
-                    return true;
-                });
-
-        Set<List<Object>> expected = new HashSet<>();
-        for (String o : os) {
-            for (String b : browser) {
-                boolean ok = o.equals("Linux") ? (b.equals("Firefox") || b.equals("Safari"))
-                        : o.equals("Windows") ? !b.equals("Internet Explorer") : true;
-                if (ok) expected.add(List.of(o, b));
-            }
-        }
-
-        assertEquals(BigInteger.valueOf(expected.size()), product.count());
-        assertFalse(product.isEmpty());
-        assertEquals(expected, new HashSet<>(product.generate().stream().toList()));
+    void arrayBasedLambdaEntryRejectsSingleDimensionImmediately() {
+        List<Integer> values = List.of(1, 2, 3);
+        var conditional = Product.conditional(values);
+        var error = assertThrows(IllegalStateException.class, conditional::withLambda);
+        assertTrue(error.getMessage().contains("withLambda(dimension)"));
     }
 
     @Test
-    void severalTwoDimensionRulesSharingOneDimensionDoNotFormABlock() {
-        // All four rules are triggered by the same "trigger" dimension; this must stay pairwise
-        // (the same optimization CompoundConditionalProductBuilder applies for a single-dimension
-        // Condition) rather than merging trigger+a+b+c+d into one joint-assignment block.
-        List<String> trigger = List.of("X", "Y");
-
-        // Four distinct dimensions (distinct list instances; dimension identity is by instance, not
-        // content), each wide enough that merging all four plus the trigger into one joint-assignment
-        // block would provably exceed MAX_LOOP_COMBINATIONS (1,000,000): 2 * 60^4 = 25,920,000.
-        List<Integer> wideA = wideDimension(60);
-        List<Integer> wideB = wideDimension(60);
-        List<Integer> wideC = wideDimension(60);
-        List<Integer> wideD = wideDimension(60);
-
-        var product = cartesianProduct.withLambda(trigger, wideA, wideB, wideC, wideD)
-                .when(trigger, wideA).matches((t, v) -> !(t.equals("X") && v % 2 == 0))
-                .andWhen(trigger, wideB).matches((t, v) -> !(t.equals("Y") && v % 3 == 0))
-                .andWhen(trigger, wideC).matches((t, v) -> !(t.equals("X") && v % 5 == 0))
-                .andWhen(trigger, wideD).matches((t, v) -> !(t.equals("Y") && v % 7 == 0));
-
-        // If this had been forced into one block, it would have thrown IllegalArgumentException
-        // instead of returning a result.
-        assertFalse(product.isEmpty());
-        assertTrue(product.count().compareTo(BigInteger.ZERO) > 0);
-    }
-
-    private static List<Integer> wideDimension(int size) {
-        List<Integer> values = new java.util.ArrayList<>(size);
-        for (int i = 0; i < size; i++) values.add(i);
-        return values;
+    void oneDimensionPredicateFiltersAndRepeatedWhenUsesAnd() {
+        List<Integer> values=List.of(1,2,3,4,5,6);
+        var product=Product.conditional(values).withLambda(values).when(v->v%2==0).when(v->v<5);
+        assertEquals(BigInteger.valueOf(2),product.count());
+        assertEquals(List.of(List.of(2),List.of(4)),product.anyOrder().stream().toList());
     }
 
     @Test
-    void uncappedObjectArrayFormSupportsThreeOrMoreDimensions() {
-        List<Integer> cores = List.of(1, 2, 4, 8);
-        List<Integer> memory = List.of(2, 4, 8, 16);
-        List<Integer> budget = List.of(8, 16, 32);
-
-        var product = cartesianProduct.withLambda(cores, memory, budget)
-                .when(cores, memory, budget).matches(values -> {
-                    int c = (Integer) values[0];
-                    int m = (Integer) values[1];
-                    int bud = (Integer) values[2];
-                    return c * m <= bud;
-                });
-
-        long expected = 0;
-        for (int c : cores) for (int m : memory) for (int bud : budget) if (c * m <= bud) expected++;
-
-        assertEquals(BigInteger.valueOf(expected), product.count());
-        assertEquals(expected, product.generate().stream().count());
+    void twoDimensionPredicateIsTypedAndSupportsOr() {
+        List<Integer> cores=List.of(1,2,4,8), budgets=List.of(8,16,32);
+        var product=Product.conditional(cores,budgets).withLambda(cores,budgets).when((core,budget)->core<=2||budget>=32);
+        long expected=0;
+        for(int c:cores) for(int b:budgets) if(c<=2||b>=32) expected++;
+        assertEquals(BigInteger.valueOf(expected),product.count());
+        assertEquals(expected,product.anyOrder().stream().count());
     }
 
     @Test
-    void predicateIsEvaluatedOnlyAtCompileTimeNeverDuringGenerationCountingOrEmptinessChecks() {
-        List<String> os = List.of("Windows", "Linux");
-        List<String> browser = List.of("Chrome", "Firefox", "Internet Explorer");
-
-        AtomicInteger calls = new AtomicInteger();
-        var product = cartesianProduct.withLambda(os, browser)
-                .when(os, browser).matches((o, b) -> {
-                    calls.incrementAndGet();
-                    return !(o.equals("Linux") && b.equals("Internet Explorer"));
-                });
-
-        int callsAfterCompile = calls.get();
-        assertTrue(callsAfterCompile > 0);
-
-        product.count();
-        product.isEmpty();
-        product.generate().stream().count();
-        product.generate().stream().count(); // re-iterate the same generator
-
-        assertEquals(callsAfterCompile, calls.get(),
-                "the predicate must not be invoked again after the rule is compiled");
+    void threeDimensionPredicateSupportsNestedAndOr() {
+        List<Integer> cores=List.of(1,2,4,8), memory=List.of(2,4,8), budget=List.of(8,16,32);
+        var product=Product.conditional(cores,memory,budget).withLambda(cores,memory,budget)
+                .when((core,memoryGb,maxBudget)->(core<=2&&memoryGb<=4)||(core>=8&&maxBudget>=16));
+        long expected=0;
+        for(int c:cores) for(int m:memory) for(int b:budget)
+            if((c<=2&&m<=4)||(c>=8&&b>=16)) expected++;
+        assertEquals(BigInteger.valueOf(expected),product.count());
+        assertEquals(expected,product.anyOrder().stream().count());
     }
 
     @Test
-    void anAlwaysTruePredicateAddsNoConstraint() {
-        List<String> a = List.of("a0", "a1", "a2");
-        List<String> b = List.of("b0", "b1");
-
-        var product = cartesianProduct.withLambda(a, b)
-                .when(a, b).matches((x, y) -> true);
-
-        assertEquals(BigInteger.valueOf(a.size() * (long) b.size()), product.count());
+    void repeatedWhenCallsAreCombinedWithAnd() {
+        List<Integer> a=List.of(1,2,3,4), b=List.of(1,2,3,4);
+        var product=Product.conditional(a,b).withLambda(a,b).when((x,y)->x+y>=4).when((x,y)->x<=y);
+        long expected=0;
+        for(int x:a) for(int y:b) if(x+y>=4&&x<=y) expected++;
+        assertEquals(BigInteger.valueOf(expected),product.count());
+        assertEquals(expected,product.anyOrder().stream().count());
     }
 
     @Test
-    void anAlwaysFalsePredicateEmptiesTheProduct() {
-        List<String> a = List.of("a0", "a1");
-        List<String> b = List.of("b0", "b1");
-
-        var product = cartesianProduct.withLambda(a, b)
-                .when(a, b).matches((x, y) -> false);
-
-        assertTrue(product.isEmpty());
-        assertEquals(BigInteger.ZERO, product.count());
-        assertTrue(product.generate().stream().toList().isEmpty());
+    void fiveDimensionsUseStronglyTypedPredicate() {
+        List<Integer> d=List.of(0,1);
+        var product=Product.conditional(d,d,d,d,d).withLambda(d,d,d,d,d)
+                .when((a,b,c,d4,e)->a+b+c+d4+e>=1);
+        assertEquals(BigInteger.valueOf(31),product.count());
+        assertEquals(31,product.anyOrder().stream().count());
     }
 
     @Test
-    void whenRejectsAnEmptyScope() {
-        List<String> a = List.of("a0", "a1");
-        List<String> b = List.of("b0", "b1");
-        var builder = cartesianProduct.withLambda(a, b);
-        assertThrows(IllegalArgumentException.class, () -> builder.when().matches(v -> true));
+    void sixDimensionsUseArrayPredicate() {
+        List<Integer> d=List.of(0,1);
+        var product=Product.conditional(d,d,d,d,d,d).withLambda()
+                .when(values->values[0].equals(values[5]));
+        assertEquals(BigInteger.valueOf(32),product.count());
+        assertEquals(32,product.anyOrder().stream().count());
     }
 
     @Test
-    void whenRejectsADuplicatedDimensionInScope() {
-        List<String> a = List.of("a0", "a1");
-        List<String> b = List.of("b0", "b1");
-        var builder = cartesianProduct.withLambda(a, b);
-        assertThrows(IllegalArgumentException.class, () -> builder.when(a, a).matches((x, y) -> true));
+    void elevenDimensionsUseArrayPredicateFallback() {
+        List<Integer> d=List.of(0,1);
+        var product=Product.conditional(d,d,d,d,d,d,d,d,d,d,d).withLambda()
+                .when(values->values[0].equals(values[10]));
+        assertEquals(BigInteger.valueOf(1024),product.count());
+        assertEquals(1024,product.anyOrder().stream().count());
     }
 
     @Test
-    void whenRejectsADimensionThatIsNotPartOfThisProduct() {
-        List<String> a = List.of("a0", "a1");
-        List<String> b = List.of("b0", "b1");
-        List<String> notADimension = List.of("z0", "z1");
-        var builder = cartesianProduct.withLambda(a, b);
-        assertThrows(IllegalArgumentException.class, () -> builder.when(a, notADimension).matches((x, y) -> true));
+    void appendingDimensionsBeforeThePredicatePreservesTypedArity() {
+        List<Integer> a=List.of(1,2), b=List.of(1,2), c=List.of(1,2);
+        var product=Product.conditional(a,b,c).withLambda(a,b,c).when((x,y,z)->x+y+z<=4);
+        assertEquals(BigInteger.valueOf(4),product.count());
+        assertEquals(4,product.anyOrder().stream().count());
     }
 
     @Test
-    void andCanAppendDimensionsBeforeAnyRuleIsAdded() {
-        List<String> a = List.of("a0", "a1");
-        List<String> b = List.of("b0", "b1");
-        List<String> c = List.of("c0", "c1", "c2");
-
-        var product = cartesianProduct.withLambda(a)
-                .and(b)
-                .and(c)
-                .when(a, c).matches((x, z) -> !(x.equals("a0") && z.equals("c2")));
-
-        long expected = 0;
-        for (String x : a) for (String ignored : b) for (String z : c) {
-            if (!(x.equals("a0") && z.equals("c2"))) expected++;
-        }
-        assertEquals(BigInteger.valueOf(expected), product.count());
-    }
-
-    // ── Scope and empty-dimension regressions ────────────────────────────────────────────────
-    //
-    // A lambda rule must name at least two dimensions: one antecedent (the `when` side) and one
-    // target (the last dimension in scope). Single-dimension scopes are rejected because
-    // ConstraintPlan does not run rules through its node enumeration for a single-dimension
-    // node, so such a rule would be enforced during traversal but ignored by count() and
-    // rank-based operations.
-    //
-    // An empty antecedent or target dimension makes the whole product empty (the empty dimension
-    // is one of the product's dimensions, so it contributes 0 possible values). Rule compilation
-    // must therefore skip the probe loop rather than call get(0) on the empty list — which used
-    // to throw IndexOutOfBoundsException before the antecedentCombos == 0 / targetSize == 0
-    // early-return was added to ConditionalProductBuilder.withLambdaRule.
-
-    @Test
-    void singleDimensionScopeIsRejected() {
-        List<Integer> dimension = List.of(1, 2, 3);
-
-        // Varargs form: when(List<?>...) with a single argument. The typed when(List<A>, List<B>)
-        // is only selectable with two arguments, so a one-dimensional call goes through varargs.
-        var builder = cartesianProduct.withLambda(dimension);
-        assertThrows(IllegalArgumentException.class, () -> builder.when(dimension));
-        assertThrows(IllegalArgumentException.class, () -> builder.andWhen(dimension));
+    void alwaysTrueAndFalsePredicatesAreHandled() {
+        List<Integer> a=List.of(1,2), b=List.of(1,2);
+        var all=Product.conditional(a,b).withLambda(a,b).when((x,y)->true);
+        var none=Product.conditional(a,b).withLambda(a,b).when((x,y)->false);
+        assertEquals(BigInteger.valueOf(4),all.count());
+        assertEquals(BigInteger.ZERO,none.count());
+        assertTrue(none.isEmpty());
     }
 
     @Test
-    void emptyAntecedentDimensionProducesEmptyProductWithoutThrowing() {
-        List<Integer> antecedent = new ArrayList<>();   // empty antecedent
-        List<Integer> target = List.of(1, 2, 3);
+    void scopedTwoDimensionPredicateIgnoresUnrelatedDimensionsAndRemainsTyped() {
+        List<Integer> a=java.util.stream.IntStream.range(0,10).boxed().toList();
+        List<Integer> b=java.util.stream.IntStream.range(0,10).boxed().toList();
+        List<Integer> c=java.util.stream.IntStream.range(0,10).boxed().toList();
+        List<Integer> d=java.util.stream.IntStream.range(0,10).boxed().toList();
+        List<Integer> e=java.util.stream.IntStream.range(0,10).boxed().toList();
 
-        var product = cartesianProduct.withLambda(antecedent, target)
-                .when(antecedent, target).matches((a, t) -> true);
+        var product=Product.conditional(a,b,c,d,e).withLambda(a,b,c,d,e)
+                .when(a,b).matches((x,y)->x<=y);
 
-        // No exception: the rule compilation must not attempt get(0) on the empty antecedent.
-        // The product itself is empty because the empty dimension has no values to choose from.
-        assertEquals(BigInteger.ZERO, product.count());
-        assertTrue(product.isEmpty());
-        assertTrue(product.generate().stream().toList().isEmpty());
+        assertEquals(BigInteger.valueOf(55_000),product.count());
+        assertEquals(55_000,product.anyOrder().stream().count());
     }
 
     @Test
-    void emptyTargetDimensionProducesEmptyProductWithoutThrowing() {
-        List<Integer> antecedent = List.of(1, 2, 3);
-        List<Integer> target = new ArrayList<>();
-        AtomicInteger predicateCalls = new AtomicInteger();
+    void scopedThreeDimensionPredicateReceivesOnlySelectedValues() {
+        List<Integer> a=java.util.stream.IntStream.range(0,10).boxed().toList();
+        List<Integer> b=java.util.stream.IntStream.range(0,10).boxed().toList();
+        List<Integer> c=java.util.stream.IntStream.range(0,10).boxed().toList();
+        List<Integer> d=java.util.stream.IntStream.range(0,10).boxed().toList();
 
-        var product = cartesianProduct.withLambda(antecedent, target)
-                .when(antecedent, target)
-                .matches((a, t) -> {
-                    predicateCalls.incrementAndGet();
-                    return true;
-                });
+        var product=Product.conditional(a,b,c,d).withLambda(a,b,c,d)
+                .when(a,b,c).matches((x,y,z)->x+y<=z);
 
-        assertEquals(0, predicateCalls.get());
-        assertEquals(BigInteger.ZERO, product.count());
-        assertTrue(product.isEmpty());
-        assertTrue(product.generate().stream().toList().isEmpty());
+        long scopedCount=0;
+        for(int x:a) for(int y:b) for(int z:c) if(x+y<=z) scopedCount++;
+        assertEquals(BigInteger.valueOf(scopedCount*10),product.count());
+        assertEquals(scopedCount*10,product.anyOrder().stream().count());
     }
 
     @Test
-    void multipleAntecedentsWithOneEmptyProducesEmptyProductWithoutThrowing() {
-        List<Integer> first = List.of(1, 2);
-        List<Integer> emptyMiddle = new ArrayList<>();  // empty antecedent, not the last dimension
-        List<Integer> target = List.of(3, 4);
+    void scopedArrayPredicateUsesOnlyNamedDimensionsForProbeLimit() {
+        List<Integer> a=java.util.stream.IntStream.range(0,100).boxed().toList();
+        List<Integer> b=java.util.stream.IntStream.range(0,100).boxed().toList();
+        List<Integer> unrelated=java.util.stream.IntStream.range(0,100).boxed().toList();
 
-        var product = cartesianProduct.withLambda(first, emptyMiddle, target)
-                .when(first, emptyMiddle, target).matches(values -> true);
+        var product=Product.conditional(a,b,unrelated,unrelated,unrelated).withLambda(a,b,unrelated,unrelated,unrelated)
+                .when(new List<?>[]{a,b}).matches(values->(Integer)values[0]<(Integer)values[1]);
 
-        // antecedentCombos must short-circuit to 0 as soon as one antecedent size is 0, so the
-        // probe loop never runs. The product is empty because emptyMiddle has no values.
-        assertEquals(BigInteger.ZERO, product.count());
-        assertTrue(product.isEmpty());
-        assertTrue(product.generate().stream().toList().isEmpty());
+        assertEquals(BigInteger.valueOf(4_950L).multiply(BigInteger.valueOf(1_000_000L)),product.count());
+    }
+
+    // ── scoped rules keep the builder's type, so typed and scoped rules can be mixed in any order ──
+
+    private static List<Integer> range(int size) {
+        return java.util.stream.IntStream.range(0,size).boxed().toList();
     }
 
     @Test
-    void emptyTargetSkipsProbeLimitCheckEvenWhenAntecedentProductExceedsLimit() {
-        List<Integer> first = wideDimension(1001);
-        List<Integer> second = wideDimension(1001);
-        List<Integer> emptyTarget = new ArrayList<>();
-        AtomicInteger predicateCalls = new AtomicInteger();
+    void aScopedRuleReturnsTheSameTypedBuilderAndTypedRulesCanFollow() {
+        List<Integer> a=range(4), b=range(4), c=range(4), d=range(4), e=range(4);
 
-        var product = cartesianProduct.withLambda(first, second, emptyTarget)
-                .when(first, second, emptyTarget).matches(values -> {
-                    predicateCalls.incrementAndGet();
-                    return true;
-                });
+        LambdaConditionalProductBuilder.Typed5<Integer,Integer,Integer,Integer,Integer> product =
+                Product.conditional(a,b,c,d,e).withLambda(a,b,c,d,e)
+                        .when(a,b).matches((x,y)->x<=y)                         // scoped, still a Typed5
+                        .when((v,w,x,y,z)->v+z>=2)                             // typed full-tuple rule after it
+                        .when(c,d,e).matches((x,y,z)->x!=y||y!=z);            // scoped again
 
-        assertEquals(0, predicateCalls.get());
-        assertEquals(BigInteger.ZERO, product.count());
-        assertTrue(product.isEmpty());
-        assertTrue(product.generate().stream().toList().isEmpty());
+        long expected=0;
+        for(int v:a) for(int w:b) for(int x:c) for(int y:d) for(int z:e)
+            if(v<=w && v+z>=2 && (x!=y||y!=z)) expected++;
+        assertEquals(BigInteger.valueOf(expected),product.count());
+        assertEquals(expected,product.anyOrder().stream().count());
+        assertEquals(expected,product.anyOrder().stream().parallel().count());
     }
 
     @Test
-    void lateEmptyAntecedentSkipsProbeLimitCheckAfterOversizedPrefix() {
-        List<Integer> first = wideDimension(1001);
-        List<Integer> second = wideDimension(1001);
-        List<Integer> emptyAntecedent = new ArrayList<>();
-        List<Integer> target = List.of(1, 2);
-        AtomicInteger predicateCalls = new AtomicInteger();
+    void aScopedRuleOnAThreeDimensionBuilderCanStillAppendADimension() {
+        List<Integer> a=range(3), b=range(3), c=range(3), d=range(3);
 
-        var product = cartesianProduct.withLambda(first, second, emptyAntecedent, target)
-                .when(first, second, emptyAntecedent, target).matches(values -> {
-                    predicateCalls.incrementAndGet();
-                    return true;
-                });
+        var product=Product.conditional(a,b,c).withLambda(a,b,c)
+                .when(a,b).matches((x,y)->x!=y)
+                .and(d)                                                         // typed and(...) is still available
+                .when((x,y,z,w)->x+w<=z+2);
 
-        assertEquals(0, predicateCalls.get());
-        assertEquals(BigInteger.ZERO, product.count());
-        assertTrue(product.isEmpty());
-        assertTrue(product.generate().stream().toList().isEmpty());
+        long expected=0;
+        for(int x:a) for(int y:b) for(int z:c) for(int w:d)
+            if(x!=y && x+w<=z+2) expected++;
+        assertEquals(BigInteger.valueOf(expected),product.count());
     }
+
+    @Test
+    void scopedRulesMixedWithTypedRulesInAnyOrderGiveTheSameProduct() {
+        List<Integer> a=range(5), b=range(5), c=range(5);
+
+        var scopedFirst=Product.conditional(a,b,c).withLambda(a,b,c)
+                .when(a,c).matches((x,z)->x<z).when((x,y,z)->x+y!=z);
+        var typedFirst=Product.conditional(a,b,c).withLambda(a,b,c)
+                .when((x,y,z)->x+y!=z).when(a,c).matches((x,z)->x<z);
+
+        assertEquals(scopedFirst.count(),typedFirst.count());
+        assertEquals(new java.util.HashSet<>(scopedFirst.anyOrder().stream().toList()),
+                new java.util.HashSet<>(typedFirst.anyOrder().stream().toList()));
+    }
+
+    @Test
+    void arrayScopeOnATypedBuilderReturnsTheTypedBuilder() {
+        List<Integer> a=range(3), b=range(3), c=range(3), d=range(3), e=range(3), f=range(3);
+
+        var product=Product.conditional(a,b,c,d,e,f).withLambda()                   // six dimensions: array-based
+                .when(a,b,c,d,e,f).matches(values->(Integer)values[0]+(Integer)values[5]==2);
+
+        long expected=0;
+        for(int x:a) for(int y:f) if(x+y==2) expected++;
+        assertEquals(BigInteger.valueOf(expected*81),product.count());
+    }
+
+    // ── a typed builder must be given exactly as many dimensions as its arity ──────────────────────
+
+    @Test
+    void typedLambdaEntryPointsRejectAnIncorrectDimensionCount() {
+        List<Integer> a=range(2), b=range(2);
+        var twoDimensions=new ConditionalProductBuilder(a,b);
+
+        var tooMany=assertThrows(IllegalArgumentException.class,
+                ()->new LambdaConditionalProductBuilder.Typed3<Integer,Integer,Integer>(twoDimensions));
+        assertTrue(tooMany.getMessage().contains("exactly 3 dimensions"));
+        assertTrue(tooMany.getMessage().contains("has 2"));
+
+        assertThrows(IllegalArgumentException.class,
+                ()->new LambdaConditionalProductBuilder.Typed1<Integer>(twoDimensions));
+        assertThrows(NullPointerException.class,
+                ()->new LambdaConditionalProductBuilder.Typed2<Integer,Integer>(null));
+        // the matching arity is accepted
+        assertEquals(BigInteger.valueOf(4),
+                new LambdaConditionalProductBuilder.Typed2<Integer,Integer>(twoDimensions).count());
+    }
+
+    // ── the probe limit ───────────────────────────────────────────────────────────────────────────
+
+    @Test
+    void aFullTupleRuleOverTooManyCombinationsPointsToTheScopedForm() {
+        List<Integer> a=range(101), b=range(101), c=range(101);     // 101^3 = 1,030,301 probes > 1,000,000
+
+        var typed=Product.conditional(a,b,c).withLambda(a,b,c);
+        var e=assertThrows(IllegalArgumentException.class,()->typed.when((x,y,z)->true));
+
+        assertTrue(e.getMessage().contains("1030301"),e.getMessage());
+        assertTrue(e.getMessage().contains("1000000"),e.getMessage());
+        assertTrue(e.getMessage().contains("matches(predicate)"),e.getMessage());
+    }
+
+    @Test
+    void aScopedRuleOverTheSameDimensionsFitsWhenItNamesFewerOfThem() {
+        List<Integer> a=range(101), b=range(101), c=range(101);
+
+        var product=Product.conditional(a,b,c).withLambda(a,b,c).when(a,b).matches((x,y)->x<=y);
+        assertEquals(BigInteger.valueOf(5151L*101),product.count());      // 5151 pairs with x <= y, times 101 values of c
+    }
+
+    // ── parallel streams ──────────────────────────────────────────────────────────────────────────
+
+    @Test
+    void parallelAndSequentialStreamsAgreeForLambdaRules() {
+        List<Integer> a=range(6), b=range(6), c=range(6), d=range(6);
+        var product=Product.conditional(a,b,c,d).withLambda(a,b,c,d)
+                .when(a,b).matches((x,y)->x!=y)
+                .when((x,y,z,w)->(x+y+z+w)%3!=0);
+
+        long expected=0;
+        for(int x:a) for(int y:b) for(int z:c) for(int w:d) if(x!=y&&(x+y+z+w)%3!=0) expected++;
+        assertEquals(expected,product.anyOrder().stream().count());
+        assertEquals(expected,product.anyOrder().stream().parallel().count());
+        assertEquals(BigInteger.valueOf(expected),product.count());
+    }
+
+    @Test
+    void adaptiveStrategySupportsMultiTriggerLambdaRules() {
+        List<Integer> a = List.of(0, 1);
+        var product = Product.conditional(a, a, a).withLambda(a, a, a)
+                .when((x, y, z) -> x + y + z >= 1);
+
+        assertEquals(product.lexOrder(LexOrderStrategy.DP).stream().toList(),
+                product.lexOrder(LexOrderStrategy.ADAPTIVE, 100).stream().toList());
+    }
+
+    @Test
+    void lambdaBuilderExposesLexicographicRanksChoiceAndSampling() {
+        List<Integer> a = List.of(0, 1);
+        List<Integer> b = List.of(0, 1);
+        List<Integer> c = List.of(0, 1);
+
+        var product = Product.conditional(a, b, c).withLambda(a, b, c)
+                .when(a, b).matches((x, y) -> x != 0 || y != 0);
+
+        List<List<Object>> expected = List.of(
+                List.of(0, 1, 0), List.of(0, 1, 1),
+                List.of(1, 0, 0), List.of(1, 0, 1),
+                List.of(1, 1, 0), List.of(1, 1, 1));
+
+        assertEquals(expected, product.lexOrder().stream().toList());
+        assertEquals(List.of(expected.get(0), expected.get(3), expected.get(5)),
+                product.byRanks(List.of(BigInteger.ZERO, BigInteger.valueOf(3), BigInteger.valueOf(5))).stream().toList());
+        assertEquals(expected, product.lexOrder(LexOrderStrategy.DP).stream().toList());
+        assertEquals(expected, product.lexOrder(LexOrderStrategy.ADAPTIVE, 100).stream().toList());
+        assertEquals(2, product.lexOrderMth(BigInteger.valueOf(3), BigInteger.ZERO).stream().count());
+        assertEquals(4, product.choice(4, new java.util.Random(42)).stream().count());
+        List<List<Object>> sample = product.sample(4, new java.util.Random(42)).stream().toList();
+        assertEquals(4, sample.size());
+        assertEquals(4, new java.util.HashSet<>(sample).size());
+    }
+
 }

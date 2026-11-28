@@ -4,6 +4,8 @@
  */
 package io.github.deepeshpatel.jnumbertools.generator.permutation.derangement;
 
+import io.github.deepeshpatel.jnumbertools.entrypoint.Derangement;
+import io.github.deepeshpatel.jnumbertools.entrypoint.Unrank;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,7 +18,7 @@ import static java.util.List.of;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Comprehensive test suite for {@link Derangement} (lexicographic order).
+ * Comprehensive test suite for {@link DerangementGenerator} (lexicographic order).
  *
  * <p>A derangement of n elements is a permutation where no element appears
  * in its original position. The count of derangements of n elements is !n
@@ -38,7 +40,7 @@ class DerangementTest {
         void knownSubfactorialCounts() {
             long[] expected = {1, 0, 1, 2, 9, 44, 265};
             for (int n = 0; n < expected.length; n++) {
-                long size = derangement.of(n).lexOrder().stream().count();
+                long size = Derangement.of(n).lexOrder().stream().count();
                 assertEquals(expected[n], size, "Wrong count for n=" + n);
             }
         }
@@ -47,7 +49,7 @@ class DerangementTest {
         @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6})
         @DisplayName("count() matches calculator.subFactorial(n)")
         void builderCountMatchesSubfactorial(int n) {
-            var builder = derangement.of(n);
+            var builder = Derangement.of(n);
             assertEquals(calculator.subFactorial(n), builder.count(),
                     "builder.count() mismatch for n=" + n);
         }
@@ -56,7 +58,7 @@ class DerangementTest {
         @DisplayName("count() matches stream count for n in [0,6]")
         void builderCountMatchesStreamCount() {
             for (int n = 0; n <= 6; n++) {
-                var builder = derangement.of(n);
+                var builder = Derangement.of(n);
                 long streamCount = builder.lexOrder().stream().count();
                 assertEquals(builder.count().longValue(), streamCount,
                         "n=" + n + ": count() vs stream mismatch");
@@ -75,7 +77,7 @@ class DerangementTest {
         @Test
         @DisplayName("n=0: exactly one derangement, the empty list")
         void n0ProducesOneEmptyDerangement() {
-            var result = derangement.of(0).lexOrder().stream().toList();
+            var result = Derangement.of(0).lexOrder().stream().toList();
             assertEquals(1, result.size());
             assertTrue(result.get(0).isEmpty());
         }
@@ -83,14 +85,14 @@ class DerangementTest {
         @Test
         @DisplayName("n=1: no derangement exists (stream is empty)")
         void n1ProducesNoDerangements() {
-            var result = derangement.of(List.of("A")).lexOrder().stream().toList();
+            var result = Derangement.of(List.of("A")).lexOrder().stream().toList();
             assertTrue(result.isEmpty());
         }
 
         @Test
         @DisplayName("n=2: only derangement is a full swap [B,A]")
         void n2IsFullSwap() {
-            var result = derangement.of("A", "B").lexOrder().stream().toList();
+            var result = Derangement.of("A", "B").lexOrder().stream().toList();
             assertEquals(1, result.size());
             assertEquals(of("B", "A"), result.get(0));
         }
@@ -99,14 +101,14 @@ class DerangementTest {
         @DisplayName("All 2 derangements of [A,B,C] in lex order are [B,C,A] and [C,A,B]")
         void allDerangementsOf3InLexOrder() {
             var expected = List.of(of("B", "C", "A"), of("C", "A", "B"));
-            var actual = derangement.of("A", "B", "C").lexOrder().stream().toList();
+            var actual = Derangement.of("A", "B", "C").lexOrder().stream().toList();
             assertIterableEquals(expected, actual);
         }
 
         @Test
         @DisplayName("All 9 derangements of n=4: no fixed points, all distinct, correct multiset")
         void allDerangementsOf4AreValid() {
-            var actual = derangement.of("A", "B", "C", "D").lexOrder().stream().toList();
+            var actual = Derangement.of("A", "B", "C", "D").lexOrder().stream().toList();
             assertEquals(9, actual.size());
             assertEquals(9, new HashSet<>(actual).size(), "all derangements must be distinct");
 
@@ -127,7 +129,7 @@ class DerangementTest {
         @Test
         @DisplayName("All derangements of [A,B,C,D,E]: count=44, all valid")
         void allDerangementsOf5AreValid() {
-            var actual = derangement.of("A", "B", "C", "D", "E").lexOrder().stream().toList();
+            var actual = Derangement.of("A", "B", "C", "D", "E").lexOrder().stream().toList();
             assertEquals(44, actual.size());
             assertEquals(44, new HashSet<>(actual).size());
 
@@ -143,7 +145,7 @@ class DerangementTest {
         @Test
         @DisplayName("Derangements are in non-decreasing lexicographic order")
         void derangementsInLexOrder() {
-            var actual = derangement.of(5).lexOrder().stream().toList();
+            var actual = Derangement.of(5).lexOrder().stream().toList();
             for (int i = 1; i < actual.size(); i++) {
                 assertTrue(isLexLessOrEqual(actual.get(i - 1), actual.get(i)),
                         "rank " + (i-1) + " must be lex ≤ rank " + i);
@@ -154,30 +156,30 @@ class DerangementTest {
         @DisplayName("Mixed-type elements: derangement of [1, A] is [[A, 1]]")
         void mixedTypeElements() {
             var expected = List.of(of("A", 1));
-            var actual = derangement.of(1, "A").lexOrder().stream().toList();
+            var actual = Derangement.of(1, "A").lexOrder().stream().toList();
             assertIterableEquals(expected, actual);
         }
     }
 
     // =========================================================
     // 3. Consistency with unrankOf
-    //    These tests verify the decode correctness of unrankOf.permutation().derangement(rank, n)
+    //    These tests verify the decode correctness of Unrank.permutation().derangement(rank, n)
     //    specifically — not just mth iteration order.
     // =========================================================
 
     @Nested
-    @DisplayName("Consistency with unrankOf.permutation().derangement")
+    @DisplayName("Consistency with Unrank.permutation().derangement")
     class ConsistencyWithUnrank {
 
         @ParameterizedTest(name = "n={0}")
         @ValueSource(ints = {3, 4, 5})
-        @DisplayName("k-th lexOrder element equals unrankOf.permutation().derangement(k, n)")
+        @DisplayName("k-th lexOrder element equals Unrank.permutation().derangement(k, n)")
         void lexOrderMatchesUnrank(int n) {
-            var lexList = derangement.of(n).lexOrder().stream().toList();
+            var lexList = Derangement.of(n).lexOrder().stream().toList();
             assertEquals(calculator.subFactorial(n).intValue(), lexList.size());
 
             for (int rank = 0; rank < lexList.size(); rank++) {
-                int[] viaUnrank = unrankOf.permutation().derangement(rank, n);
+                int[] viaUnrank = Unrank.permutation().derangement(rank, n);
                 var expected = new ArrayList<Integer>(n);
                 for (int v : viaUnrank) expected.add(v);
                 assertEquals(expected, lexList.get(rank),
@@ -197,7 +199,7 @@ class DerangementTest {
         @Test
         @DisplayName("Multiple stream() calls on same iterable produce equal results")
         void multipleStreamCallsAreEqual() {
-            Derangement<String> iterable = derangement.of("A", "B", "C", "D").lexOrder();
+            DerangementGenerator<String> iterable = Derangement.of("A", "B", "C", "D").lexOrder();
             var list1 = iterable.stream().toList();
             var list2 = iterable.stream().toList();
             assertIterableEquals(list1, list2);
@@ -207,7 +209,7 @@ class DerangementTest {
         @Test
         @DisplayName("Outer collection from stream().toList() is immutable")
         void outerCollectionIsImmutable() {
-            var results = derangement.of("A", "B", "C", "D").lexOrder().stream().toList();
+            var results = Derangement.of("A", "B", "C", "D").lexOrder().stream().toList();
             assertThrows(UnsupportedOperationException.class, () -> results.add(of("X")));
             assertThrows(UnsupportedOperationException.class, () -> results.remove(0));
         }
@@ -222,7 +224,7 @@ class DerangementTest {
     @DisplayName("[STRESS] !n counts correct for n in [0,9]")
     void stressTesting() {
         for (int n = 0; n <= 9; n++) {
-            long count = derangement.of(n).lexOrder().stream().count();
+            long count = Derangement.of(n).lexOrder().stream().count();
             assertEquals(calculator.subFactorial(n).longValue(), count,
                     "n=" + n + " count mismatch");
         }

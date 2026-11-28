@@ -4,6 +4,7 @@
  */
 package io.github.deepeshpatel.jnumbertools.generator.permutation.unique;
 
+import io.github.deepeshpatel.jnumbertools.builders.PermutationsBuilder;
 import io.github.deepeshpatel.jnumbertools.generator.base.AbstractGenerator;
 import io.github.deepeshpatel.jnumbertools.generator.base.Util;
 import io.github.deepeshpatel.jnumbertools.generator.permutation.iterator.UniquePermutationLexElementIterator;
@@ -20,7 +21,6 @@ import java.util.List;
  * [A, B, C], [A, C, B], [B, A, C], [B, C, A], [C, A, B], [C, B, A]
  * </pre>
  * Instances should be created via a builder (e.g., {@code new Permutations().unique(size).lexOrder()}).
- * </p>
  *
  * @param <T> the type of elements in the permutations
  * @author Deepesh Patel
@@ -32,7 +32,7 @@ public final class UniquePermutation<T> extends AbstractGenerator<T> {
      * Constructs a generator for unique permutations of the specified elements.
      * <p>
      * <strong>Note:</strong> This constructor is intended for internal use only.
-     * Instances should be created via {@link io.github.deepeshpatel.jnumbertools.base.Permutations#unique(List)}.
+     * Instances should be created via {@link PermutationsBuilder#unique(List)}.
      * All parameter validation is handled by the builder.
      * </p>
      *

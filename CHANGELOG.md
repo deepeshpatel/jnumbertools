@@ -5,6 +5,57 @@ All notable changes to JNumberTools are recorded here. The format follows
 
 ## [Unreleased]
 
+## [5.0.0] - Released 2026-11-28
+
+### Breaking changes
+
+- Reorganized public packages: static entry points are in `entrypoint`, builders are in
+  `builders`, and `Calculator` plus supporting data structures are in `datastructure`.
+- Removed the central `JNumberTools`, `RankOf`, `UnrankOf`, and `NumberSystem`
+  facades. Use `Permutation`, `Combination`, `Subset`, `Derangement`, and
+  `Product` for generation; `Rank` and `Unrank` for ranking and unranking.
+- Product creation now starts with `Product.simple(...)`, `Product.constrained(...)`,
+  or `Product.conditional(...)`. Simple and conditional entry points receive all
+  dimensions as lists rather than using the old `cartesianProduct().and(...)` chain.
+- Construct number-system representations directly with `Factoradic.of(...)`,
+  `Permutadic.of(...)`, `Combinadic.of(..., calculator)`, or
+  `new Derangadic(order, rank, calculator)`.
+
+### Removed
+
+- Removed the public Compound Product builder and the public Condition DSL. Use the Compiled
+  Pairwise Conditional Product for pairwise rules and the Lambda Conditional Product for joint
+  predicates, including nested Boolean logic. The internal multi-trigger constraint representation
+  remains available to the Lambda compiler.
+
+
+### Added
+
+- Added dedicated static entry points: `Permutation`, `Combination`, `Subset`, `Derangement`, `Product`, `Rank`, and `Unrank`.
+- Added natural-order comparison methods to conditional-product rule conditions and consequences:
+  `isGreaterThan`, `isGreaterThanOrEqual`, `isLessThan` and `isLessThanOrEqual`.
+  Comparisons use `Comparable.compareTo` and are compiled into positional bit sets.
+
+### Changed
+
+- Clarified that the one-million predicate-probe limit applies to compiled rules over two or more dimensions.
+  Unary predicates on a one-dimension product filter input values directly and are not subject to that limit.
+
+- The strongly typed lambda predicates now stop at five dimensions: `Predicate3` through `Predicate5`
+  and the typed builders `Typed1` through `Typed5`. Products with more than five dimensions use
+  the `Predicate<Object[]>` form. `withLambda(...)` has typed overloads for one to five
+  dimensions and an array-based overload for more.
+- A scoped lambda rule, `.when(dim1, dim2, ...).matches(predicate)`, now returns the builder type
+  it was started from instead of an array-based builder, so typed full-tuple rules, scoped rules
+  and `and(list)` can be combined in any order without losing parameter types.
+- The error for a lambda rule that would exceed the 1,000,000-probe limit now reports the
+  number of probes required and points to the scoped form.
+
+### Fixed
+
+- A typed lambda builder constructed over a product with a different number of dimensions than its
+  arity now throws `IllegalArgumentException` instead of silently ignoring dimensions.
+
 ## [4.2.0] - Released 2026-11-25
 
 ### Added
@@ -29,7 +80,8 @@ All notable changes to JNumberTools are recorded here. The format follows
 - Added `withLambda(...)` as a separate Cartesian-product entry point, with overloads for
   one dimension (`withLambda(List<?> elements)`) and for two or more dimensions
   (`withLambda(List<?> first, List<?> second, List<?>... additional)`). The
-  `LambdaConditionalProductBuilder` supports `when(...)` and `andWhen(...)` scopes, using
+  `LambdaConditionalProductBuilder` supports typed `when(...)` predicates and scoped
+  `when(...).matches(...)` predicates, using
   `Predicate<Object[]>` for arbitrary scope sizes or a typed
   `BiPredicate<? super A, ? super B>` for two dimensions. Each predicate is compiled once into
   the conditional-product constraint representation; predicates are not re-evaluated during

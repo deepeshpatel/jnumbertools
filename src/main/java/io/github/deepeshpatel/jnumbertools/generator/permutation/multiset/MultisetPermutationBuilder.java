@@ -4,7 +4,7 @@
  */
 package io.github.deepeshpatel.jnumbertools.generator.permutation.multiset;
 
-import io.github.deepeshpatel.jnumbertools.base.Calculator;
+import io.github.deepeshpatel.jnumbertools.datastructure.Calculator;
 import io.github.deepeshpatel.jnumbertools.generator.base.Builder;
 import io.github.deepeshpatel.jnumbertools.generator.base.Util;
 import io.github.deepeshpatel.jnumbertools.generator.numbers.BigIntegerChoice;
@@ -90,11 +90,11 @@ import java.util.Random;
  * <h3>Random Sampling</h3>
  * <pre>
  * // Sample 2 unique permutations without replacement
- * builder.sample(2)
+ * builder.sample(2, new java.util.Random())
  *        .forEach(System.out::println);
  *
  * // Sample 4 permutations with replacement (duplicates allowed)
- * builder.choice(4)
+ * builder.choice(4, new java.util.Random())
  *        .forEach(System.out::println);
  * </pre>
  *
@@ -182,15 +182,16 @@ public final class MultisetPermutationBuilder<T> implements Builder<T> {
     /**
      * Creates an instance of {@link MultisetPermutationMth} to generate the mᵗʰ permutation directly.
      * <p>
-     * This method retrieves a specific permutation without generating all prior permutations, based on the
-     * lexicographical order of {@code options.keySet()}. The {@code m} parameter specifies the 0-based offset
-     * from the {@code start} index to select the desired permutation.
+     * This method generates permutations at ranks {@code start}, {@code start + m},
+     * {@code start + 2m}, and so on, without generating the intervening permutations.
+     * Ranks follow the lexicographical order of {@code options.keySet()}.
      * </p>
      *
-     * @param m the 0-based offset from the start index for the desired permutation
-     * @param start the starting index for permutation generation
-     * @return a new {@link MultisetPermutationMth} instance for generating the mᵗʰ permutation
-     * @throws IllegalArgumentException if {@code m} or {@code start} is negative
+     * @param m the positive rank increment (step size)
+     * @param start the zero-based rank of the first permutation to generate
+     * @return a new {@link MultisetPermutationMth} instance for generating every m-th permutation
+     * @throws IllegalArgumentException if {@code m} or {@code start} is null, {@code m} is not positive,
+     *         {@code start} is negative, or the total count is positive and {@code start} is not less than it
      */
     public MultisetPermutationMth<T> lexOrderMth(BigInteger m, BigInteger start) {
         Util.validateLexOrderMthParams(m,start, count());
@@ -254,17 +255,15 @@ public final class MultisetPermutationBuilder<T> implements Builder<T> {
      *
      * byRanks([0, 2, 11]) → [A,A,B,C], [A,B,A,C], [C,B,A,A]
      * </pre>
-     * </p>
      *
      * <p>
      * <strong>Rank Validation:</strong>
      * <ul>
      *   <li>Ranks are 0-based positions in lexicographical order</li>
-     *   <li>Each rank must satisfy 0 ≤ rank < total permutations (n!/(∏fᵢ!))</li>
+     *   <li>Each rank must satisfy 0 ≤ rank &lt; total permutations (n!/(∏fᵢ!))</li>
      *   <li>Invalid ranks (negative, out of bounds) will throw {@link IllegalArgumentException} during iteration</li>
      *   <li>Null rank iterable throws {@link IllegalArgumentException} immediately</li>
      * </ul>
-     * </p>
      *
      * @param ranks Iterable of 0-based rank numbers
      * @return a new {@link MultisetPermutationByRanks} instance for generating permutations at specified ranks

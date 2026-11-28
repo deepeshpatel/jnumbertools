@@ -4,8 +4,9 @@
  */
 package io.github.deepeshpatel.jnumbertools.numbersystem.derangadic;
 
-import io.github.deepeshpatel.jnumbertools.base.Calculator;
-import io.github.deepeshpatel.jnumbertools.base.JNumberTools;
+import io.github.deepeshpatel.jnumbertools.entrypoint.Permutation;
+
+import io.github.deepeshpatel.jnumbertools.datastructure.Calculator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.RepeatedTest;
@@ -472,7 +473,7 @@ class DerangadicAlgorithmsTest {
     private static List<int[]> generateDerangementsByBruteForce(int n) {
         List<int[]> derangements = new ArrayList<>();
 
-        JNumberTools.permutations()
+        Permutation
                 .unique(n)
                 .lexOrder()
                 .stream()

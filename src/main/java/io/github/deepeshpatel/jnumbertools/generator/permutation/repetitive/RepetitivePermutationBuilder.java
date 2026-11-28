@@ -4,7 +4,7 @@
  */
 package io.github.deepeshpatel.jnumbertools.generator.permutation.repetitive;
 
-import io.github.deepeshpatel.jnumbertools.base.Calculator;
+import io.github.deepeshpatel.jnumbertools.datastructure.Calculator;
 import io.github.deepeshpatel.jnumbertools.generator.base.Builder;
 import io.github.deepeshpatel.jnumbertools.generator.base.Util;
 import io.github.deepeshpatel.jnumbertools.generator.numbers.BigIntegerChoice;
@@ -61,11 +61,11 @@ import java.util.Random;
  * <h3>Random Sampling</h3>
  * <pre>
  * // Sample 3 unique permutations without replacement
- * builder.sample(3)
+ * builder.sample(3, new java.util.Random())
  *        .forEach(System.out::println);
  *
  * // Sample 5 permutations with replacement (duplicates allowed)
- * builder.choice(5)
+ * builder.choice(5, new java.util.Random())
  *        .forEach(System.out::println);
  * </pre>
  *
@@ -213,7 +213,7 @@ public final class RepetitivePermutationBuilder<T> implements Builder<T> {
      * byRanks([0, 7]) → [A, A, A], [B, B, B]
      * </pre>
      *
-     * @param ranks Iterable of 0-based rank numbers (0 ≤ rank < nᵏ)
+     * @param ranks Iterable of 0-based rank numbers (0 ≤ rank &lt; nᵏ)
      * @return Permutation generator for specified ranks
      * @throws IllegalArgumentException if any rank ≥ nᵏ
      * @throws IllegalStateException if length k was not configured

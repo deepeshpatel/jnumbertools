@@ -4,6 +4,8 @@
  */
 package io.github.deepeshpatel.jnumbertools.generator.product.conditional;
 
+import io.github.deepeshpatel.jnumbertools.entrypoint.Product;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -11,7 +13,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.stream.IntStream;
 
-import static io.github.deepeshpatel.jnumbertools.TestBase.cartesianProduct;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -38,7 +39,7 @@ class PrunedLookaheadTest {
     }
 
     private static ConditionalProductBuilder base(List<List<Integer>> dims) {
-        ConditionalProductBuilder b = cartesianProduct.conditionalProductOf(dims.get(0));
+        ConditionalProductBuilder b = Product.conditional(dims.get(0));
         for (int d = 1; d < dims.size(); d++) b = b.and(dims.get(d));
         return b;
     }
@@ -171,7 +172,7 @@ class PrunedLookaheadTest {
         for (LexOrderStrategy s : List.of(LexOrderStrategy.PRUNED_BITSET, LexOrderStrategy.PRUNED_DFS)) {
             var it = b.lexOrder(s).iterator();
             var generator = (PrunedLexGenerator) it;
-            var seen = new ArrayList<Object>();
+            var seen = new ArrayList<>();
             int switchedAfter = -1;
             while (it.hasNext()) {
                 if (switchedAfter < 0 && generator.lookaheadEnabled()) switchedAfter = seen.size();
@@ -226,7 +227,7 @@ class PrunedLookaheadTest {
         assertEquals(8 * 7 * 7 * 7, expected.size());
         for (LexOrderStrategy s : List.of(LexOrderStrategy.PRUNED_BITSET, LexOrderStrategy.PRUNED_DFS)) {
             var it = b.lexOrder(s).iterator();
-            var seen = new ArrayList<Object>();
+            var seen = new ArrayList<>();
             while (it.hasNext()) seen.add(it.next());
             assertEquals(expected, seen, s.name());
             assertFalse(((PrunedLexGenerator) it).lookaheadEnabled(), s.name() + ": a chain has no waste");

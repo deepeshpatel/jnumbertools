@@ -4,8 +4,6 @@
  */
 package io.github.deepeshpatel.jnumbertools.generator.base;
 
-import io.github.deepeshpatel.jnumbertools.base.Calculator;
-
 import java.math.BigInteger;
 import java.util.*;
 
@@ -85,10 +83,6 @@ public class Util {
         if (r < 0) {
             throw new IllegalArgumentException("r must be ≥ 0 for multiset combinations");
         }
-    }
-
-    public static boolean isEmptyList(List<List<Object>> list) {
-        return list.size() == 1 && list.get(0).isEmpty();
     }
 
     public static void validateNK(int n, int k) {
