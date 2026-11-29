@@ -28,7 +28,7 @@ public final class TypedSimpleProductBuilder {
     @FunctionalInterface public interface Consumer4<A,B,C,D> { void accept(A a, B b, C c, D d); }
     @FunctionalInterface public interface Consumer5<A,B,C,D,E> { void accept(A a, B b, C c, D d, E e); }
 
-    private abstract static class Base {
+    public abstract static class Base {
         final SimpleProductBuilder delegate;
         Base(SimpleProductBuilder delegate) { this.delegate = Objects.requireNonNull(delegate); }
         public BigInteger count() { return delegate.count(); }
