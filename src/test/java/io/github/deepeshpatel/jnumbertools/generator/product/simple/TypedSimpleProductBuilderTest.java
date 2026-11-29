@@ -52,7 +52,6 @@ class TypedSimpleProductBuilderTest {
     @Test
     void oneDimensionUsesTypedValueConsumer() {
         List<String> seen = new ArrayList<>();
-        Product.simple(List.of("Ada", "Lin")).forEachValue(String::toUpperCase);
         Product.simple(List.of("Ada", "Lin")).forEachValue(seen::add);
         assertEquals(List.of("Ada", "Lin"), seen);
     }
