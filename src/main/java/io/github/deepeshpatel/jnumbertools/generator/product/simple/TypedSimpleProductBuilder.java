@@ -33,11 +33,11 @@ public final class TypedSimpleProductBuilder {
         Base(SimpleProductBuilder delegate) { this.delegate = Objects.requireNonNull(delegate); }
         public BigInteger count() { return delegate.count(); }
         public boolean isEmpty() { return delegate.isEmpty(); }
-        final StreamableIterable<Object> lex() { return delegate.lexOrder(); }
-        final StreamableIterable<Object> every(BigInteger m, BigInteger start) { return delegate.lexOrderMth(m, start); }
-        final StreamableIterable<Object> ranks(Iterable<BigInteger> ranks) { return delegate.byRanks(ranks); }
-        final StreamableIterable<Object> choice(int size, Random random) { return delegate.choice(size, random); }
-        final StreamableIterable<Object> sample(int size, Random random) { return delegate.sample(size, random); }
+        final StreamableIterable<Object> lexResult() { return delegate.lexOrder(); }
+        final StreamableIterable<Object> everyResult(BigInteger m, BigInteger start) { return delegate.lexOrderMth(m, start); }
+        final StreamableIterable<Object> ranksResult(Iterable<BigInteger> ranks) { return delegate.byRanks(ranks); }
+        final StreamableIterable<Object> choiceResult(int size, Random random) { return delegate.choice(size, random); }
+        final StreamableIterable<Object> sampleResult(int size, Random random) { return delegate.sample(size, random); }
     }
 
     public static final class Typed1<A> extends Base {
@@ -46,57 +46,57 @@ public final class TypedSimpleProductBuilder {
         public <B> Typed2<A,B> and(List<B> second) { return new Typed2<>(delegate.and(second)); }
         public void forEachValue(Consumer<? super A> action) {
             Objects.requireNonNull(action, "action must not be null");
-            lex().forEach(tuple -> action.accept(cast(tuple.get(0))));
+            lexResult().forEach(tuple -> action.accept(cast(tuple.get(0))));
         }
         @SuppressWarnings("unchecked") private A cast(Object value) { return (A) value; }
-        public StreamableIterable<Object> lexOrder() { return lex(); }
-        public StreamableIterable<Object> lexOrderMth(BigInteger m, BigInteger start) { return every(m, start); }
-        public StreamableIterable<Object> byRanks(Iterable<BigInteger> ranks) { return ranks(ranks); }
-        public StreamableIterable<Object> choice(int size, Random random) { return choice(size, random); }
-        public StreamableIterable<Object> sample(int size, Random random) { return sample(size, random); }
+        public StreamableIterable<Object> lexOrder() { return lexResult(); }
+        public StreamableIterable<Object> lexOrderMth(BigInteger m, BigInteger start) { return everyResult(m, start); }
+        public StreamableIterable<Object> byRanks(Iterable<BigInteger> ranks) { return ranksResult(ranks); }
+        public StreamableIterable<Object> choice(int size, Random random) { return choiceResult(size, random); }
+        public StreamableIterable<Object> sample(int size, Random random) { return sampleResult(size, random); }
     }
 
     public static final class Typed2<A,B> extends Base {
         public Typed2(List<A> first, List<B> second) { super(new SimpleProductBuilder(first, second)); }
         private Typed2(SimpleProductBuilder delegate) { super(delegate); }
         public <C> Typed3<A,B,C> and(List<C> dimension) { return new Typed3<>(delegate.and(dimension)); }
-        public TypedIterable2<A,B> lexOrder() { return new TypedIterable2<>(lex()); }
-        public TypedIterable2<A,B> lexOrderMth(BigInteger m, BigInteger start) { return new TypedIterable2<>(every(m,start)); }
-        public TypedIterable2<A,B> byRanks(Iterable<BigInteger> ranks) { return new TypedIterable2<>(ranks(ranks)); }
-        public TypedIterable2<A,B> choice(int size, Random random) { return new TypedIterable2<>(choice(size,random)); }
-        public TypedIterable2<A,B> sample(int size, Random random) { return new TypedIterable2<>(sample(size,random)); }
+        public TypedIterable2<A,B> lexOrder() { return new TypedIterable2<>(lexResult()); }
+        public TypedIterable2<A,B> lexOrderMth(BigInteger m, BigInteger start) { return new TypedIterable2<>(everyResult(m,start)); }
+        public TypedIterable2<A,B> byRanks(Iterable<BigInteger> ranks) { return new TypedIterable2<>(ranksResult(ranks)); }
+        public TypedIterable2<A,B> choice(int size, Random random) { return new TypedIterable2<>(choiceResult(size,random)); }
+        public TypedIterable2<A,B> sample(int size, Random random) { return new TypedIterable2<>(sampleResult(size,random)); }
     }
 
     public static final class Typed3<A,B,C> extends Base {
         public Typed3(List<A> a, List<B> b, List<C> c) { super(new SimpleProductBuilder(a,b,c)); }
         private Typed3(SimpleProductBuilder delegate) { super(delegate); }
         public <D> Typed4<A,B,C,D> and(List<D> dimension) { return new Typed4<>(delegate.and(dimension)); }
-        public TypedIterable3<A,B,C> lexOrder() { return new TypedIterable3<>(lex()); }
-        public TypedIterable3<A,B,C> lexOrderMth(BigInteger m, BigInteger start) { return new TypedIterable3<>(every(m,start)); }
-        public TypedIterable3<A,B,C> byRanks(Iterable<BigInteger> ranks) { return new TypedIterable3<>(ranks(ranks)); }
-        public TypedIterable3<A,B,C> choice(int size, Random random) { return new TypedIterable3<>(choice(size,random)); }
-        public TypedIterable3<A,B,C> sample(int size, Random random) { return new TypedIterable3<>(sample(size,random)); }
+        public TypedIterable3<A,B,C> lexOrder() { return new TypedIterable3<>(lexResult()); }
+        public TypedIterable3<A,B,C> lexOrderMth(BigInteger m, BigInteger start) { return new TypedIterable3<>(everyResult(m,start)); }
+        public TypedIterable3<A,B,C> byRanks(Iterable<BigInteger> ranks) { return new TypedIterable3<>(ranksResult(ranks)); }
+        public TypedIterable3<A,B,C> choice(int size, Random random) { return new TypedIterable3<>(choiceResult(size,random)); }
+        public TypedIterable3<A,B,C> sample(int size, Random random) { return new TypedIterable3<>(sampleResult(size,random)); }
     }
 
     public static final class Typed4<A,B,C,D> extends Base {
         public Typed4(List<A> a, List<B> b, List<C> c, List<D> d) { super(new SimpleProductBuilder(a,b,c,d)); }
         private Typed4(SimpleProductBuilder delegate) { super(delegate); }
         public <E> Typed5<A,B,C,D,E> and(List<E> dimension) { return new Typed5<>(delegate.and(dimension)); }
-        public TypedIterable4<A,B,C,D> lexOrder() { return new TypedIterable4<>(lex()); }
-        public TypedIterable4<A,B,C,D> lexOrderMth(BigInteger m, BigInteger start) { return new TypedIterable4<>(every(m,start)); }
-        public TypedIterable4<A,B,C,D> byRanks(Iterable<BigInteger> ranks) { return new TypedIterable4<>(ranks(ranks)); }
-        public TypedIterable4<A,B,C,D> choice(int size, Random random) { return new TypedIterable4<>(choice(size,random)); }
-        public TypedIterable4<A,B,C,D> sample(int size, Random random) { return new TypedIterable4<>(sample(size,random)); }
+        public TypedIterable4<A,B,C,D> lexOrder() { return new TypedIterable4<>(lexResult()); }
+        public TypedIterable4<A,B,C,D> lexOrderMth(BigInteger m, BigInteger start) { return new TypedIterable4<>(everyResult(m,start)); }
+        public TypedIterable4<A,B,C,D> byRanks(Iterable<BigInteger> ranks) { return new TypedIterable4<>(ranksResult(ranks)); }
+        public TypedIterable4<A,B,C,D> choice(int size, Random random) { return new TypedIterable4<>(choiceResult(size,random)); }
+        public TypedIterable4<A,B,C,D> sample(int size, Random random) { return new TypedIterable4<>(sampleResult(size,random)); }
     }
 
     public static final class Typed5<A,B,C,D,E> extends Base {
         public Typed5(List<A> a, List<B> b, List<C> c, List<D> d, List<E> e) { super(new SimpleProductBuilder(a,b,c,d,e)); }
         private Typed5(SimpleProductBuilder delegate) { super(delegate); }
-        public TypedIterable5<A,B,C,D,E> lexOrder() { return new TypedIterable5<>(lex()); }
-        public TypedIterable5<A,B,C,D,E> lexOrderMth(BigInteger m, BigInteger start) { return new TypedIterable5<>(every(m,start)); }
-        public TypedIterable5<A,B,C,D,E> byRanks(Iterable<BigInteger> ranks) { return new TypedIterable5<>(ranks(ranks)); }
-        public TypedIterable5<A,B,C,D,E> choice(int size, Random random) { return new TypedIterable5<>(choice(size,random)); }
-        public TypedIterable5<A,B,C,D,E> sample(int size, Random random) { return new TypedIterable5<>(sample(size,random)); }
+        public TypedIterable5<A,B,C,D,E> lexOrder() { return new TypedIterable5<>(lexResult()); }
+        public TypedIterable5<A,B,C,D,E> lexOrderMth(BigInteger m, BigInteger start) { return new TypedIterable5<>(everyResult(m,start)); }
+        public TypedIterable5<A,B,C,D,E> byRanks(Iterable<BigInteger> ranks) { return new TypedIterable5<>(ranksResult(ranks)); }
+        public TypedIterable5<A,B,C,D,E> choice(int size, Random random) { return new TypedIterable5<>(choiceResult(size,random)); }
+        public TypedIterable5<A,B,C,D,E> sample(int size, Random random) { return new TypedIterable5<>(sampleResult(size,random)); }
     }
 
     private abstract static class Result implements StreamableIterable<Object> {
