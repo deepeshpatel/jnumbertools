@@ -1,0 +1,133 @@
+/*
+ * Copyright (c) 2021-2026 Deepesh Patel
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package io.github.deepeshpatel.jnumbertools.generator.product.simple;
+
+import io.github.deepeshpatel.jnumbertools.generator.base.StreamableIterable;
+
+import java.math.BigInteger;
+import java.util.List;
+import java.util.Objects;
+import java.util.Random;
+import java.util.function.Consumer;
+
+/**
+ * Strongly typed builders and tuple consumers for simple Cartesian products.
+ *
+ * <p>The builder stages retain the element type of each dimension. Iteration results for
+ * two through five dimensions expose a matching multi-argument {@code forEach}; the
+ * underlying generator and its ordering, ranking, counting, and sampling algorithms
+ * remain those of {@link SimpleProductBuilder}.</p>
+ */
+public final class TypedSimpleProductBuilder {
+    private TypedSimpleProductBuilder() { }
+
+    @FunctionalInterface public interface Consumer2<A,B> { void accept(A a, B b); }
+    @FunctionalInterface public interface Consumer3<A,B,C> { void accept(A a, B b, C c); }
+    @FunctionalInterface public interface Consumer4<A,B,C,D> { void accept(A a, B b, C c, D d); }
+    @FunctionalInterface public interface Consumer5<A,B,C,D,E> { void accept(A a, B b, C c, D d, E e); }
+
+    private abstract static class Base {
+        final SimpleProductBuilder delegate;
+        Base(SimpleProductBuilder delegate) { this.delegate = Objects.requireNonNull(delegate); }
+        public BigInteger count() { return delegate.count(); }
+        public boolean isEmpty() { return delegate.isEmpty(); }
+        final StreamableIterable<Object> lex() { return delegate.lexOrder(); }
+        final StreamableIterable<Object> every(BigInteger m, BigInteger start) { return delegate.lexOrderMth(m, start); }
+        final StreamableIterable<Object> ranks(Iterable<BigInteger> ranks) { return delegate.byRanks(ranks); }
+        final StreamableIterable<Object> choice(int size, Random random) { return delegate.choice(size, random); }
+        final StreamableIterable<Object> sample(int size, Random random) { return delegate.sample(size, random); }
+    }
+
+    public static final class Typed1<A> extends Base {
+        public Typed1(List<A> first) { super(new SimpleProductBuilder(first)); }
+        private Typed1(SimpleProductBuilder delegate) { super(delegate); }
+        public <B> Typed2<A,B> and(List<B> second) { return new Typed2<>(delegate.and(second)); }
+        public void forEachValue(Consumer<? super A> action) {
+            Objects.requireNonNull(action, "action must not be null");
+            lex().forEach(tuple -> action.accept(cast(tuple.get(0))));
+        }
+        @SuppressWarnings("unchecked") private A cast(Object value) { return (A) value; }
+        public StreamableIterable<Object> lexOrder() { return lex(); }
+        public StreamableIterable<Object> lexOrderMth(BigInteger m, BigInteger start) { return every(m, start); }
+        public StreamableIterable<Object> byRanks(Iterable<BigInteger> ranks) { return ranks(ranks); }
+        public StreamableIterable<Object> choice(int size, Random random) { return choice(size, random); }
+        public StreamableIterable<Object> sample(int size, Random random) { return sample(size, random); }
+    }
+
+    public static final class Typed2<A,B> extends Base {
+        public Typed2(List<A> first, List<B> second) { super(new SimpleProductBuilder(first, second)); }
+        private Typed2(SimpleProductBuilder delegate) { super(delegate); }
+        public <C> Typed3<A,B,C> and(List<C> dimension) { return new Typed3<>(delegate.and(dimension)); }
+        public TypedIterable2<A,B> lexOrder() { return new TypedIterable2<>(lex()); }
+        public TypedIterable2<A,B> lexOrderMth(BigInteger m, BigInteger start) { return new TypedIterable2<>(every(m,start)); }
+        public TypedIterable2<A,B> byRanks(Iterable<BigInteger> ranks) { return new TypedIterable2<>(ranks(ranks)); }
+        public TypedIterable2<A,B> choice(int size, Random random) { return new TypedIterable2<>(choice(size,random)); }
+        public TypedIterable2<A,B> sample(int size, Random random) { return new TypedIterable2<>(sample(size,random)); }
+    }
+
+    public static final class Typed3<A,B,C> extends Base {
+        public Typed3(List<A> a, List<B> b, List<C> c) { super(new SimpleProductBuilder(a,b,c)); }
+        private Typed3(SimpleProductBuilder delegate) { super(delegate); }
+        public <D> Typed4<A,B,C,D> and(List<D> dimension) { return new Typed4<>(delegate.and(dimension)); }
+        public TypedIterable3<A,B,C> lexOrder() { return new TypedIterable3<>(lex()); }
+        public TypedIterable3<A,B,C> lexOrderMth(BigInteger m, BigInteger start) { return new TypedIterable3<>(every(m,start)); }
+        public TypedIterable3<A,B,C> byRanks(Iterable<BigInteger> ranks) { return new TypedIterable3<>(ranks(ranks)); }
+        public TypedIterable3<A,B,C> choice(int size, Random random) { return new TypedIterable3<>(choice(size,random)); }
+        public TypedIterable3<A,B,C> sample(int size, Random random) { return new TypedIterable3<>(sample(size,random)); }
+    }
+
+    public static final class Typed4<A,B,C,D> extends Base {
+        public Typed4(List<A> a, List<B> b, List<C> c, List<D> d) { super(new SimpleProductBuilder(a,b,c,d)); }
+        private Typed4(SimpleProductBuilder delegate) { super(delegate); }
+        public <E> Typed5<A,B,C,D,E> and(List<E> dimension) { return new Typed5<>(delegate.and(dimension)); }
+        public TypedIterable4<A,B,C,D> lexOrder() { return new TypedIterable4<>(lex()); }
+        public TypedIterable4<A,B,C,D> lexOrderMth(BigInteger m, BigInteger start) { return new TypedIterable4<>(every(m,start)); }
+        public TypedIterable4<A,B,C,D> byRanks(Iterable<BigInteger> ranks) { return new TypedIterable4<>(ranks(ranks)); }
+        public TypedIterable4<A,B,C,D> choice(int size, Random random) { return new TypedIterable4<>(choice(size,random)); }
+        public TypedIterable4<A,B,C,D> sample(int size, Random random) { return new TypedIterable4<>(sample(size,random)); }
+    }
+
+    public static final class Typed5<A,B,C,D,E> extends Base {
+        public Typed5(List<A> a, List<B> b, List<C> c, List<D> d, List<E> e) { super(new SimpleProductBuilder(a,b,c,d,e)); }
+        private Typed5(SimpleProductBuilder delegate) { super(delegate); }
+        public TypedIterable5<A,B,C,D,E> lexOrder() { return new TypedIterable5<>(lex()); }
+        public TypedIterable5<A,B,C,D,E> lexOrderMth(BigInteger m, BigInteger start) { return new TypedIterable5<>(every(m,start)); }
+        public TypedIterable5<A,B,C,D,E> byRanks(Iterable<BigInteger> ranks) { return new TypedIterable5<>(ranks(ranks)); }
+        public TypedIterable5<A,B,C,D,E> choice(int size, Random random) { return new TypedIterable5<>(choice(size,random)); }
+        public TypedIterable5<A,B,C,D,E> sample(int size, Random random) { return new TypedIterable5<>(sample(size,random)); }
+    }
+
+    private abstract static class Result implements StreamableIterable<Object> {
+        final StreamableIterable<Object> delegate;
+        Result(StreamableIterable<Object> delegate) { this.delegate = Objects.requireNonNull(delegate); }
+        @Override public java.util.Iterator<List<Object>> iterator() { return delegate.iterator(); }
+        @Override public java.util.stream.Stream<List<Object>> stream() { return delegate.stream(); }
+    }
+
+    public static final class TypedIterable2<A,B> extends Result {
+        TypedIterable2(StreamableIterable<Object> d) { super(d); }
+        @SuppressWarnings("unchecked") public void forEach(Consumer2<? super A,? super B> action) {
+            Objects.requireNonNull(action); for (List<Object> t : this) action.accept((A)t.get(0),(B)t.get(1));
+        }
+    }
+    public static final class TypedIterable3<A,B,C> extends Result {
+        TypedIterable3(StreamableIterable<Object> d) { super(d); }
+        @SuppressWarnings("unchecked") public void forEach(Consumer3<? super A,? super B,? super C> action) {
+            Objects.requireNonNull(action); for (List<Object> t : this) action.accept((A)t.get(0),(B)t.get(1),(C)t.get(2));
+        }
+    }
+    public static final class TypedIterable4<A,B,C,D> extends Result {
+        TypedIterable4(StreamableIterable<Object> d) { super(d); }
+        @SuppressWarnings("unchecked") public void forEach(Consumer4<? super A,? super B,? super C,? super D> action) {
+            Objects.requireNonNull(action); for (List<Object> t : this) action.accept((A)t.get(0),(B)t.get(1),(C)t.get(2),(D)t.get(3));
+        }
+    }
+    public static final class TypedIterable5<A,B,C,D,E> extends Result {
+        TypedIterable5(StreamableIterable<Object> d) { super(d); }
+        @SuppressWarnings("unchecked") public void forEach(Consumer5<? super A,? super B,? super C,? super D,? super E> action) {
+            Objects.requireNonNull(action); for (List<Object> t : this) action.accept((A)t.get(0),(B)t.get(1),(C)t.get(2),(D)t.get(3),(E)t.get(4));
+        }
+    }
+}
