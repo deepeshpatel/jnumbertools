@@ -9,6 +9,7 @@ import io.github.deepeshpatel.jnumbertools.builders.CartesianProductBuilder;
 import io.github.deepeshpatel.jnumbertools.generator.product.conditional.ConditionalProductBuilder;
 import io.github.deepeshpatel.jnumbertools.generator.product.constrained.ConstrainedProductBuilder;
 import io.github.deepeshpatel.jnumbertools.generator.product.simple.SimpleProductBuilder;
+import io.github.deepeshpatel.jnumbertools.generator.product.simple.TypedSimpleProductBuilder;
 
 import java.util.Arrays;
 import java.util.List;
@@ -60,6 +61,34 @@ public final class Product {
      * @throws NullPointerException if the array or any dimension is null
      * @throws IllegalArgumentException if no dimensions are supplied
      */
+    /** Creates a typed one-dimension Cartesian product. */
+    public static <A> TypedSimpleProductBuilder.Typed1<A> simple(List<A> first) {
+        return new TypedSimpleProductBuilder.Typed1<>(first);
+    }
+
+    /** Creates a typed two-dimension Cartesian product. */
+    public static <A,B> TypedSimpleProductBuilder.Typed2<A,B> simple(List<A> first, List<B> second) {
+        return new TypedSimpleProductBuilder.Typed2<>(first, second);
+    }
+
+    /** Creates a typed three-dimension Cartesian product. */
+    public static <A,B,C> TypedSimpleProductBuilder.Typed3<A,B,C> simple(
+            List<A> first, List<B> second, List<C> third) {
+        return new TypedSimpleProductBuilder.Typed3<>(first, second, third);
+    }
+
+    /** Creates a typed four-dimension Cartesian product. */
+    public static <A,B,C,D> TypedSimpleProductBuilder.Typed4<A,B,C,D> simple(
+            List<A> first, List<B> second, List<C> third, List<D> fourth) {
+        return new TypedSimpleProductBuilder.Typed4<>(first, second, third, fourth);
+    }
+
+    /** Creates a typed five-dimension Cartesian product. */
+    public static <A,B,C,D,E> TypedSimpleProductBuilder.Typed5<A,B,C,D,E> simple(
+            List<A> first, List<B> second, List<C> third, List<D> fourth, List<E> fifth) {
+        return new TypedSimpleProductBuilder.Typed5<>(first, second, third, fourth, fifth);
+    }
+
     public static SimpleProductBuilder simple(List<?>... dimensions) {
         Objects.requireNonNull(dimensions, "dimensions must not be null");
         if (dimensions.length == 0) {
