@@ -67,7 +67,7 @@ public class JMHConditionalProductSpeedBenchmark {
         var d = dimensions;
 
         var builder = Product.conditional(
-                        d.os, d.browser, d.network, d.database, d.region)).toUntyped()
+                        d.os, d.browser, d.network, d.database, d.region).toUntyped()
 
                 .when(d.os).is(LINUX)
                 .then(d.browser).isOneOf(d.browserAccepted)
@@ -102,7 +102,7 @@ public class JMHConditionalProductSpeedBenchmark {
         var d = dimensions;
 
         var builder = Product.conditional(
-                        d.os, d.browser, d.network, d.database, d.region)).toUntyped()
+                        d.os, d.browser, d.network, d.database, d.region).toUntyped()
                 .withLambda(
                         d.os, d.browser, d.network, d.database, d.region)
 
