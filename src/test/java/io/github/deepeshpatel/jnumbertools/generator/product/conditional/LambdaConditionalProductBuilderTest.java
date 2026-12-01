@@ -72,7 +72,7 @@ class LambdaConditionalProductBuilderTest {
     @Test
     void sixDimensionsUseArrayPredicate() {
         List<Integer> d=List.of(0,1);
-        var product=Product.conditional(d,d,d,d,d,d).toUntyped().withLambda()
+        var product=Product.conditional(d,d,d,d,d,d).withLambda()
                 .when(values->values[0].equals(values[5]));
         assertEquals(BigInteger.valueOf(32),product.count());
         assertEquals(32,product.anyOrder().stream().count());
@@ -81,7 +81,7 @@ class LambdaConditionalProductBuilderTest {
     @Test
     void elevenDimensionsUseArrayPredicateFallback() {
         List<Integer> d=List.of(0,1);
-        var product=Product.conditional(d,d,d,d,d,d,d,d,d,d,d).toUntyped().withLambda()
+        var product=Product.conditional(d,d,d,d,d,d,d,d,d,d,d).withLambda()
                 .when(values->values[0].equals(values[10]));
         assertEquals(BigInteger.valueOf(1024),product.count());
         assertEquals(1024,product.anyOrder().stream().count());
@@ -205,7 +205,7 @@ class LambdaConditionalProductBuilderTest {
     void arrayScopeOnATypedBuilderReturnsTheTypedBuilder() {
         List<Integer> a=range(3), b=range(3), c=range(3), d=range(3), e=range(3), f=range(3);
 
-        var product=Product.conditional(a,b,c,d,e,f).toUntyped().withLambda()                   // six dimensions: array-based
+        var product=Product.conditional(a,b,c,d,e,f).withLambda()                   // six dimensions: array-based
                 .when(a,b,c,d,e,f).matches(values->(Integer)values[0]+(Integer)values[5]==2);
 
         long expected=0;
@@ -303,7 +303,7 @@ class LambdaConditionalProductBuilderTest {
         assertEquals(expected, product.lexOrder(LexOrderStrategy.ADAPTIVE, 100).stream().toList());
         assertEquals(2, product.lexOrderMth(BigInteger.valueOf(3), BigInteger.ZERO).stream().count());
         assertEquals(4, product.choice(4, new java.util.Random(42)).stream().count());
-        List<List<Object>> sample = product.sample(4, new java.util.Random(42)).stream().toList();
+        List<List<Object>> sample = product.sample(4, new java.util.Random(42)).stream()\n                .map(t -> List.of(t.a(), t.b(), t.c())).toList();
         assertEquals(4, sample.size());
         assertEquals(4, new java.util.HashSet<>(sample).size());
     }
