@@ -211,7 +211,7 @@ public class JMHFixedValidTuplesConditionalProductBenchmark {
                                   ? WINDOWS_REGIONS.contains(region)
                                   : true);
 
-        engineLambda = () -> builder.anyOrder().stream();
+        engineLambda = () -> builder.anyOrder().stream().map(t -> List.of(t.a(), t.b(), t.c(), t.d(), t.e()));
     }
 
     // -------------------------------------------------------------------------
