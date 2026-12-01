@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests for the constrained Cartesian product builder:
- * <pre>{@code Product.constrained().ofDistinct(qty, list)
+ * <pre>{@code Product.constrained().ofDistinct(qty, list).toUntyped()
  *                     .andDistinct(qty, list)
  *                     .andMultiSelect(qty, list)
  *                     .andInRange(min, max, list)
@@ -48,7 +48,7 @@ class ConstrainedCartesianProductBuilderTest {
         @Test
         @DisplayName("Pizza builder: count() agrees with stream().count()")
         void builderCountMatchesStreamCount() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
+            var product = Product.constrained().ofDistinct(1, pizzaBase).toUntyped()
                     .andDistinct(2, cheese)
                     .andMultiSelect(2, sauce)
                     .andInRange(1, 5, toppings);
@@ -67,7 +67,7 @@ class ConstrainedCartesianProductBuilderTest {
         @Test
         @DisplayName("Single distinct dimension, qty=0, empty list: count=1, [[]]")
         void singleEmptyZeroQty() {
-            var b = Product.constrained().ofDistinct(0, Collections.emptyList());
+            var b = Product.constrained().ofDistinct(0, Collections.emptyList()).toUntyped();
             assertEquals(BigInteger.ONE, b.count());
             var result = b.lexOrder().stream().toList();
             assertEquals(1, result.size());
@@ -77,7 +77,7 @@ class ConstrainedCartesianProductBuilderTest {
         @Test
         @DisplayName("Single distinct dimension, qty>0, empty list: count=0, []")
         void singleEmptyPositiveQty() {
-            var b = Product.constrained().ofDistinct(2, Collections.emptyList());
+            var b = Product.constrained().ofDistinct(2, Collections.emptyList()).toUntyped();
             assertEquals(BigInteger.ZERO, b.count());
             assertTrue(b.lexOrder().stream().toList().isEmpty());
         }
@@ -85,7 +85,7 @@ class ConstrainedCartesianProductBuilderTest {
         @Test
         @DisplayName("Any empty distinct dimension with qty>0 makes whole product empty")
         void anyEmptyDistinctMakesWholeEmpty() {
-            var b = Product.constrained().ofDistinct(1, pizzaBase)
+            var b = Product.constrained().ofDistinct(1, pizzaBase).toUntyped()
                     .andDistinct(2, Collections.emptyList())
                     .andMultiSelect(2, sauce);
             assertEquals(BigInteger.ZERO, b.count());
@@ -95,7 +95,7 @@ class ConstrainedCartesianProductBuilderTest {
         @Test
         @DisplayName("All-empty dimensions with all qty=0: single empty tuple")
         void allEmptyZeroQty() {
-            var b = Product.constrained().ofDistinct(0, Collections.emptyList())
+            var b = Product.constrained().ofDistinct(0, Collections.emptyList()).toUntyped()
                     .andDistinct(0, Collections.emptyList())
                     .andMultiSelect(0, Collections.emptyList());
             assertEquals(BigInteger.ONE, b.count());
@@ -115,7 +115,7 @@ class ConstrainedCartesianProductBuilderTest {
         @Test
         @DisplayName("Specific indices in the pizza product match known tuples")
         void specificIndicesAreCorrect() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
+            var product = Product.constrained().ofDistinct(1, pizzaBase).toUntyped()
                     .andDistinct(2, cheese)
                     .andMultiSelect(2, sauce)
                     .andInRange(1, 5, toppings);
@@ -156,7 +156,7 @@ class ConstrainedCartesianProductBuilderTest {
         @Test
         @DisplayName("Multiple stream() calls produce equal results")
         void multipleStreamCallsAreEqual() {
-            var p = Product.constrained().ofDistinct(1, pizzaBase)
+            var p = Product.constrained().ofDistinct(1, pizzaBase).toUntyped()
                     .andDistinct(2, cheese)
                     .andMultiSelect(2, sauce)
                     .andInRange(1, 5, toppings)
@@ -169,7 +169,7 @@ class ConstrainedCartesianProductBuilderTest {
         @Test
         @DisplayName("Inner lists are immutable")
         void innerListsAreImmutable() {
-            var results = Product.constrained().ofDistinct(1, pizzaBase)
+            var results = Product.constrained().ofDistinct(1, pizzaBase).toUntyped()
                     .andDistinct(2, cheese)
                     .andMultiSelect(2, sauce)
                     .andInRange(1, 5, toppings)
@@ -189,7 +189,7 @@ class ConstrainedCartesianProductBuilderTest {
         // × inRange(1..5, 7) toppings
         var bigToppings = of("tomato", "capsicum", "onion", "paneer", "corn", "olive", "jalapeno");
         var bigCheese   = of("Ricotta", "Mozzarella", "Cheddar", "Parmesan", "Feta");
-        var product = Product.constrained().ofDistinct(1, pizzaBase)
+        var product = Product.constrained().ofDistinct(1, pizzaBase).toUntyped()
                 .andDistinct(2, bigCheese)
                 .andMultiSelect(3, sauce)
                 .andInRange(1, 5, bigToppings);
