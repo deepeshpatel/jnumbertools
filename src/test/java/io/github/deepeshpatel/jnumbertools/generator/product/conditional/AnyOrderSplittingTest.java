@@ -39,7 +39,7 @@ class AnyOrderSplittingTest {
         List<Integer> a = range(40);
         List<Integer> b = range(40);
         List<Integer> c = range(40);
-        var product = Product.conditional(a).and(b).and(c)
+        var product = Product.conditional(a)).toUntyped().and(b).and(c)
                 .when(a).isOneOf(List.of(1, 5, 9, 33)).then(b).isOneOf(List.of(2, 4, 8, 16, 32));
         List<List<Object>> expected = product.lexOrder().stream().toList();
 
@@ -62,7 +62,7 @@ class AnyOrderSplittingTest {
         List<Integer> a = range(5);
         List<Integer> b = range(5);
         List<Integer> c = range(5);
-        var product = Product.conditional(a).and(b).and(c).when(a).is(1).then(b).isNot(2);
+        var product = Product.conditional(a)).toUntyped().and(b).and(c).when(a).is(1).then(b).isNot(2);
         Spliterator<List<Object>> spliterator = product.anyOrder().spliterator();
         assertTrue(spliterator.trySplit() == null, "125 candidates are below the threshold");
         List<List<Object>> actual = new ArrayList<>();
@@ -77,13 +77,13 @@ class AnyOrderSplittingTest {
         List<Integer> a = range(4);
         List<Integer> b = range(5);
         List<Integer> c = range(6);
-        var product = Product.conditional(a).and(b).and(c).when(a).is(1).then(b).isNot(2);
+        var product = Product.conditional(a)).toUntyped().and(b).and(c).when(a).is(1).then(b).isNot(2);
         long valid = product.lexOrder().stream().count();
         long estimate = product.anyOrder().spliterator().estimateSize();
         assertEquals(4L * 5 * 6, estimate);
         assertTrue(estimate >= valid);
 
-        var empty = Product.conditional(a).and(List.<Integer>of()).and(c);
+        var empty = Product.conditional(a)).toUntyped().and(List.<Integer>of()).and(c);
         assertEquals(0L, empty.anyOrder().spliterator().estimateSize());
     }
 
@@ -95,7 +95,7 @@ class AnyOrderSplittingTest {
         for (int i = 0; i < 7; i++) large.add(range(1000));
         List<Integer> empty = new ArrayList<>();
         var product = Product.conditional(large.get(0), large.get(1),
-                large.get(2), large.get(3), large.get(4), large.get(5), large.get(6), empty);
+                large.get(2), large.get(3), large.get(4), large.get(5), large.get(6), empty)).toUntyped();
 
         Spliterator<List<Object>> spliterator = product.anyOrder().spliterator();
         assertEquals(0L, spliterator.estimateSize());
