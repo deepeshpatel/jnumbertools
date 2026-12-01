@@ -119,7 +119,7 @@ public class JMHConditionalProductSpeedBenchmark {
                 .when(d.os, d.region).matches((os, region) ->
                         d.regionAcceptedSet.contains(region));
 
-        lambda = () -> builder.lexOrder().stream();
+        lambda = () -> builder.lexOrder().stream().map(t -> List.of(t.a(), t.b(), t.c(), t.d(), t.e()));
     }
 
     // -------------------------------------------------------------------------
