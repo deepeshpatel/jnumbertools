@@ -304,7 +304,7 @@ class LambdaConditionalProductBuilderTest {
         assertEquals(2, product.lexOrderMth(BigInteger.valueOf(3), BigInteger.ZERO).stream().count());
         assertEquals(4, product.choice(4, new java.util.Random(42)).stream().count());
         List<List<Object>> sample = product.sample(4, new java.util.Random(42)).stream()
-                .map(t -> List.of(t.a(), t.b(), t.c())).toList();
+                .map(t -> List.<Object>of(t.a(), t.b(), t.c())).toList();
         assertEquals(4, sample.size());
         assertEquals(4, new java.util.HashSet<>(sample).size());
     }
