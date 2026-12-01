@@ -357,7 +357,7 @@ public class MainFixedValidTuplesConditionalProductBenchmark {
 
     private static Supplier<Result> whenThen(Dimensions d) {
 
-        var builder = Product.conditional( d.os, d.browser, d.network, d.database, d.region)
+        var builder = Product.conditional( d.os, d.browser, d.network, d.database, d.region)).toUntyped()
 
                 // Linux rules
                 .when(d.os).is(LINUX)
@@ -391,7 +391,7 @@ public class MainFixedValidTuplesConditionalProductBenchmark {
 
     private static Supplier<Result> buildEngineLambda(Dimensions d) {
 
-        var builder = Product.conditional(d.os, d.browser, d.network, d.database, d.region)
+        var builder = Product.conditional(d.os, d.browser, d.network, d.database, d.region)).toUntyped()
                 .withLambda(d.os, d.browser, d.network, d.database, d.region)
 
                 .when(d.os, d.browser).matches((os, browser) ->
