@@ -236,7 +236,7 @@ class RelationTest {
             }
             List<Integer> trigger = new ArrayList<>();
             for (int i = 0; i < size / 10; i++) trigger.add(i);
-            ConditionalProductBuilder builder = Product.conditional(dimensions.get(0))
+            ConditionalProductBuilder builder = Product.conditional(dimensions.get(0)).toUntyped()
                     .and(dimensions.get(1)).and(dimensions.get(2));
             for (int d = 0; d + 1 < 3; d++) {
                 builder = builder.when(dimensions.get(d)).isOneOf(trigger).then(dimensions.get(d + 1)).is(0);

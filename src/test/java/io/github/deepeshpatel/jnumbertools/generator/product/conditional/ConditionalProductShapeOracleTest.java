@@ -164,7 +164,7 @@ class ConditionalProductShapeOracleTest {
     // ------------------------------------------------------------------ oracle
 
     private static ConditionalProductBuilder build(Shape shape) {
-        var builder = Product.conditional(shape.dims().get(0));
+        var builder = Product.conditional(shape.dims().get(0)).toUntyped();
         for (int d = 1; d < shape.dims().size(); d++) builder = builder.and(shape.dims().get(d));
         for (Rule r : shape.rules()) {
             builder = builder.when(shape.dims().get(r.trigger())).isOneOf(r.triggerValues())

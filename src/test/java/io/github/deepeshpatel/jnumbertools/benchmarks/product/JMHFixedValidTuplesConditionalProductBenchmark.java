@@ -134,7 +134,7 @@ public class JMHFixedValidTuplesConditionalProductBenchmark {
                         dimensions.network,
                         dimensions.database,
                         dimensions.region
-                )
+                ).toUntyped()
 
                 // Linux rules
                 .when(dimensions.os).is(LINUX)
@@ -173,7 +173,7 @@ public class JMHFixedValidTuplesConditionalProductBenchmark {
                         dimensions.browser,
                         dimensions.network,
                         dimensions.database,
-                        dimensions.region)
+                        dimensions.region).toUntyped()
                 .withLambda(
                         dimensions.os,
                         dimensions.browser,
@@ -211,7 +211,7 @@ public class JMHFixedValidTuplesConditionalProductBenchmark {
                                   ? WINDOWS_REGIONS.contains(region)
                                   : true);
 
-        engineLambda = () -> builder.anyOrder().stream();
+        engineLambda = () -> builder.anyOrder().stream().map(t -> List.of(t.a(), t.b(), t.c(), t.d(), t.e()));
     }
 
     // -------------------------------------------------------------------------
