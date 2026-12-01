@@ -7,8 +7,19 @@ package io.github.deepeshpatel.jnumbertools.entrypoint;
 import io.github.deepeshpatel.jnumbertools.datastructure.Calculator;
 import io.github.deepeshpatel.jnumbertools.builders.CartesianProductBuilder;
 import io.github.deepeshpatel.jnumbertools.generator.product.conditional.ConditionalProductBuilder;
+import io.github.deepeshpatel.jnumbertools.generator.product.conditional.TypedConditionalProductBuilder1;
+import io.github.deepeshpatel.jnumbertools.generator.product.conditional.TypedConditionalProductBuilder2;
+import io.github.deepeshpatel.jnumbertools.generator.product.conditional.TypedConditionalProductBuilder3;
+import io.github.deepeshpatel.jnumbertools.generator.product.conditional.TypedConditionalProductBuilder4;
+import io.github.deepeshpatel.jnumbertools.generator.product.conditional.TypedConditionalProductBuilder5;
 import io.github.deepeshpatel.jnumbertools.generator.product.constrained.ConstrainedProductBuilder;
+import io.github.deepeshpatel.jnumbertools.generator.product.constrained.TypedConstrainedProductBuilder1;
 import io.github.deepeshpatel.jnumbertools.generator.product.simple.SimpleProductBuilder;
+import io.github.deepeshpatel.jnumbertools.generator.product.simple.TypedSimpleProductBuilder1;
+import io.github.deepeshpatel.jnumbertools.generator.product.simple.TypedSimpleProductBuilder2;
+import io.github.deepeshpatel.jnumbertools.generator.product.simple.TypedSimpleProductBuilder3;
+import io.github.deepeshpatel.jnumbertools.generator.product.simple.TypedSimpleProductBuilder4;
+import io.github.deepeshpatel.jnumbertools.generator.product.simple.TypedSimpleProductBuilder5;
 
 import java.util.Arrays;
 import java.util.List;
@@ -18,11 +29,20 @@ import java.util.Objects;
  * Static entry point for Cartesian product generation.
  *
  * <h2>Simple products</h2>
+ * <p>Up to five dimensions, {@code simple(...)} returns a strongly typed builder whose results are
+ * {@code Tuple2}-{@code Tuple5} (or the dimension's own value type, for one dimension):</p>
  * <pre>{@code
- * Product.simple(os, browsers, networks).lexOrder();
+ * Product.simple(os, browsers, networks)
+ *     .lexOrder()
+ *     .forEach((system, browser, network) -> { ... }); // each parameter is its own dimension's type
  * }</pre>
+ * <p>More than five dimensions, or a mix of unrelated lists, falls back to the untyped,
+ * varargs {@link SimpleProductBuilder}.</p>
  *
  * <h2>Constrained products</h2>
+ * <p>{@code constrained()}'s first dimension is also strongly typed; each dimension's result is
+ * {@code List<T>} (the chosen combination or subset), since a constrained dimension is itself a
+ * combination, not a single value:</p>
  * <pre>{@code
  * Product.constrained()
  *     .ofDistinct(2, colors)
@@ -31,17 +51,21 @@ import java.util.Objects;
  * }</pre>
  *
  * <h2>Conditional products</h2>
+ * <p>Up to five dimensions, {@code conditional(...)} returns a strongly typed builder; both the pairwise
+ * rule DSL and the typed Lambda Engine are available, and the final result is the matching
+ * {@code Tuple2}-{@code Tuple5}:</p>
  * <pre>{@code
  * Product.conditional(os, browsers, networks)
  *     .when(os).is("Linux").then(browsers).isOneOf("Firefox", "Safari")
  *     .lexOrder();
  *
  * Product.conditional(os, browsers, networks)
- *     .withLambda(os, browsers, networks)
+ *     .withLambda()
  *     .when((system, browser, network) ->
  *         !system.equals("Linux") || browser.equals("Firefox") || browser.equals("Safari"))
  *     .lexOrder();
  * }</pre>
+ * <p>More than five dimensions falls back to the untyped, varargs {@link ConditionalProductBuilder}.</p>
  *
  * @see CartesianProductBuilder
  * @author Deepesh Patel
@@ -71,6 +95,58 @@ public final class Product {
         }
         return products.simpleProductOf(dimensions[0], dimensions[1],
                 Arrays.copyOfRange(dimensions, 2, dimensions.length));
+    }
+
+    /**
+     * Creates a strongly typed simple Cartesian product over one dimension.
+     *
+     * @return a typed simple-product builder whose results are the dimension's own values
+     * @throws NullPointerException if {@code dimension} is null or contains a null element
+     */
+    public static <A> TypedSimpleProductBuilder1<A> simple(List<A> dimension) {
+        return new TypedSimpleProductBuilder1<>(dimension);
+    }
+
+    /**
+     * Creates a strongly typed simple Cartesian product over two dimensions.
+     *
+     * @return a typed simple-product builder whose results are {@code Tuple2<A, B>}
+     */
+    public static <A, B> TypedSimpleProductBuilder2<A, B> simple(List<A> first, List<B> second) {
+        return new TypedSimpleProductBuilder1<>(first).and(second);
+    }
+
+    /**
+     * Creates a strongly typed simple Cartesian product over three dimensions.
+     *
+     * @return a typed simple-product builder whose results are {@code Tuple3<A, B, C>}
+     */
+    public static <A, B, C> TypedSimpleProductBuilder3<A, B, C> simple(
+            List<A> first, List<B> second, List<C> third) {
+        return new TypedSimpleProductBuilder1<>(first).and(second).and(third);
+    }
+
+    /**
+     * Creates a strongly typed simple Cartesian product over four dimensions.
+     *
+     * @return a typed simple-product builder whose results are {@code Tuple4<A, B, C, D>}
+     */
+    public static <A, B, C, D> TypedSimpleProductBuilder4<A, B, C, D> simple(
+            List<A> first, List<B> second, List<C> third, List<D> fourth) {
+        return new TypedSimpleProductBuilder1<>(first).and(second).and(third).and(fourth);
+    }
+
+    /**
+     * Creates a strongly typed simple Cartesian product over five dimensions.
+     *
+     * <p>Five is the arity cap for the typed entry points; use {@code Product.simple(List<?>...)} for more
+     * dimensions, or {@link TypedSimpleProductBuilder5#and(List)} to drop to the untyped chain.</p>
+     *
+     * @return a typed simple-product builder whose results are {@code Tuple5<A, B, C, D, E>}
+     */
+    public static <A, B, C, D, E> TypedSimpleProductBuilder5<A, B, C, D, E> simple(
+            List<A> first, List<B> second, List<C> third, List<D> fourth, List<E> fifth) {
+        return new TypedSimpleProductBuilder1<>(first).and(second).and(third).and(fourth).and(fifth);
     }
 
     /**
@@ -117,6 +193,58 @@ public final class Product {
     }
 
     /**
+     * Creates a strongly typed conditional-product builder over one dimension.
+     *
+     * @return a typed conditional-product builder whose results are the dimension's own values
+     * @throws NullPointerException if {@code dimension} is null or contains a null element
+     */
+    public static <A> TypedConditionalProductBuilder1<A> conditional(List<A> dimension) {
+        return new TypedConditionalProductBuilder1<>(dimension);
+    }
+
+    /**
+     * Creates a strongly typed conditional-product builder over two dimensions.
+     *
+     * @return a typed conditional-product builder whose results are {@code Tuple2<A, B>}
+     */
+    public static <A, B> TypedConditionalProductBuilder2<A, B> conditional(List<A> first, List<B> second) {
+        return new TypedConditionalProductBuilder1<>(first).and(second);
+    }
+
+    /**
+     * Creates a strongly typed conditional-product builder over three dimensions.
+     *
+     * @return a typed conditional-product builder whose results are {@code Tuple3<A, B, C>}
+     */
+    public static <A, B, C> TypedConditionalProductBuilder3<A, B, C> conditional(
+            List<A> first, List<B> second, List<C> third) {
+        return new TypedConditionalProductBuilder1<>(first).and(second).and(third);
+    }
+
+    /**
+     * Creates a strongly typed conditional-product builder over four dimensions.
+     *
+     * @return a typed conditional-product builder whose results are {@code Tuple4<A, B, C, D>}
+     */
+    public static <A, B, C, D> TypedConditionalProductBuilder4<A, B, C, D> conditional(
+            List<A> first, List<B> second, List<C> third, List<D> fourth) {
+        return new TypedConditionalProductBuilder1<>(first).and(second).and(third).and(fourth);
+    }
+
+    /**
+     * Creates a strongly typed conditional-product builder over five dimensions.
+     *
+     * <p>Five is the arity cap for the typed entry points; use {@code Product.conditional(List<?>...)} for
+     * more dimensions, or {@link TypedConditionalProductBuilder5#and(List)} to drop to the untyped chain.</p>
+     *
+     * @return a typed conditional-product builder whose results are {@code Tuple5<A, B, C, D, E>}
+     */
+    public static <A, B, C, D, E> TypedConditionalProductBuilder5<A, B, C, D, E> conditional(
+            List<A> first, List<B> second, List<C> third, List<D> fourth, List<E> fifth) {
+        return new TypedConditionalProductBuilder1<>(first).and(second).and(third).and(fourth).and(fifth);
+    }
+
+    /**
      * Factory for constrained Cartesian products.
      *
      * <p>The calculator is retained and passed to every dimension created by the resulting
@@ -130,72 +258,81 @@ public final class Product {
         }
 
         /**
-         * Starts a product whose first dimension consists of distinct combinations.
+         * Starts a strongly typed product whose first dimension consists of distinct combinations.
          *
          * @param quantity number of elements in each combination
          * @param elements source elements
-         * @return the constrained product builder
+         * @return a typed constrained-product builder, whose first dimension's typed result is
+         *         {@code List<T>} (the chosen combination), not {@code T} itself
          */
-        public ConstrainedProductBuilder ofDistinct(int quantity, List<?> elements) {
-            return new CartesianProductBuilder(calculator).constrainedProductOfDistinct(quantity, elements);
+        public <T> TypedConstrainedProductBuilder1<T> ofDistinct(int quantity, List<T> elements) {
+            return new TypedConstrainedProductBuilder1<>(
+                    new CartesianProductBuilder(calculator).constrainedProductOfDistinct(quantity, elements));
         }
 
         /**
-         * Starts a product whose first dimension consists of distinct combinations.
+         * Starts a strongly typed product whose first dimension consists of distinct combinations.
          *
          * @param quantity number of elements in each combination
          * @param elements source elements
-         * @return the constrained product builder
+         * @return a typed constrained-product builder
          */
-        public ConstrainedProductBuilder ofDistinct(int quantity, Object... elements) {
+        @SafeVarargs
+        public final <T> TypedConstrainedProductBuilder1<T> ofDistinct(int quantity, T... elements) {
             Objects.requireNonNull(elements, "elements must not be null");
             return ofDistinct(quantity, Arrays.asList(elements));
         }
 
         /**
-         * Starts a product whose first dimension consists of combinations with repetition.
+         * Starts a strongly typed product whose first dimension consists of combinations with repetition.
          *
          * @param quantity number of elements in each combination
          * @param elements source elements
-         * @return the constrained product builder
+         * @return a typed constrained-product builder, whose first dimension's typed result is
+         *         {@code List<T>} (the chosen combination), not {@code T} itself
          */
-        public ConstrainedProductBuilder ofMultiSelect(int quantity, List<?> elements) {
-            return new CartesianProductBuilder(calculator).constrainedProductOfMultiSelect(quantity, elements);
+        public <T> TypedConstrainedProductBuilder1<T> ofMultiSelect(int quantity, List<T> elements) {
+            return new TypedConstrainedProductBuilder1<>(
+                    new CartesianProductBuilder(calculator).constrainedProductOfMultiSelect(quantity, elements));
         }
 
         /**
-         * Starts a product whose first dimension consists of combinations with repetition.
+         * Starts a strongly typed product whose first dimension consists of combinations with repetition.
          *
          * @param quantity number of elements in each combination
          * @param elements source elements
-         * @return the constrained product builder
+         * @return a typed constrained-product builder
          */
-        public ConstrainedProductBuilder ofMultiSelect(int quantity, Object... elements) {
+        @SafeVarargs
+        public final <T> TypedConstrainedProductBuilder1<T> ofMultiSelect(int quantity, T... elements) {
             Objects.requireNonNull(elements, "elements must not be null");
             return ofMultiSelect(quantity, Arrays.asList(elements));
         }
 
         /**
-         * Starts a product whose first dimension contains subsets in the inclusive size range.
+         * Starts a strongly typed product whose first dimension contains subsets in the inclusive size range.
          *
          * @param from minimum subset size
          * @param to maximum subset size
          * @param elements source elements
-         * @return the constrained product builder
+         * @return a typed constrained-product builder, whose first dimension's typed result is
+         *         {@code List<T>} (the chosen subset), not {@code T} itself
          */
-        public ConstrainedProductBuilder ofInRange(int from, int to, List<?> elements) {
-            return new CartesianProductBuilder(calculator).constrainedProductOfInRange(from, to, elements);
+        public <T> TypedConstrainedProductBuilder1<T> ofInRange(int from, int to, List<T> elements) {
+            return new TypedConstrainedProductBuilder1<>(
+                    new CartesianProductBuilder(calculator).constrainedProductOfInRange(from, to, elements));
         }
 
         /**
-         * Starts a product whose first dimension contains subsets in the inclusive size range.
+         * Starts a strongly typed product whose first dimension contains subsets in the inclusive size range.
          *
          * @param from minimum subset size
          * @param to maximum subset size
          * @param elements source elements
-         * @return the constrained product builder
+         * @return a typed constrained-product builder
          */
-        public ConstrainedProductBuilder ofInRange(int from, int to, Object... elements) {
+        @SafeVarargs
+        public final <T> TypedConstrainedProductBuilder1<T> ofInRange(int from, int to, T... elements) {
             Objects.requireNonNull(elements, "elements must not be null");
             return ofInRange(from, to, Arrays.asList(elements));
         }

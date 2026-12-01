@@ -5,6 +5,11 @@
 package io.github.deepeshpatel.jnumbertools.generator.product.conditional;
 
 import io.github.deepeshpatel.jnumbertools.generator.base.StreamableIterable;
+import io.github.deepeshpatel.jnumbertools.generator.product.TypedStream1;
+import io.github.deepeshpatel.jnumbertools.generator.product.TypedStream2;
+import io.github.deepeshpatel.jnumbertools.generator.product.TypedStream3;
+import io.github.deepeshpatel.jnumbertools.generator.product.TypedStream4;
+import io.github.deepeshpatel.jnumbertools.generator.product.TypedStream5;
 
 import java.math.BigInteger;
 import java.util.List;
@@ -38,6 +43,10 @@ import java.util.function.Predicate;
  * <p>Every predicate must be deterministic and free of side effects. It is evaluated while the rule is being
  * added, not during counting or generation, so its result is fixed at that moment. Predicates that receive an
  * {@code Object[]} must not keep a reference to the array: it is reused between calls.</p>
+ *
+ * <p>{@link Typed1} through {@link Typed5}'s terminal methods ({@code lexOrder()} and the like) return the
+ * strongly typed {@link TypedStream1} through {@link TypedStream5}, one tuple component per dimension, instead
+ * of the untyped {@link StreamableIterable}{@code <Object>} that {@link ArrayBased} still returns.</p>
  */
 public final class LambdaConditionalProductBuilder {
     private LambdaConditionalProductBuilder() { }
@@ -61,7 +70,12 @@ public final class LambdaConditionalProductBuilder {
     }
 
     /**
-     * Shared rule methods. {@code S} is the concrete builder type, so a rule returns the type it started from.
+     * Shared rule-building machinery. {@code S} is the concrete builder type, so a rule returns the type it
+     * started from. Terminal methods (producing the valid tuples) are <em>not</em> declared here: {@link
+     * ArrayBased} and each of {@link Typed1}-{@link Typed5} declare their own, since Java does not allow a
+     * subclass to override a zero-arg method with an incompatible (non-covariant) return type, and the typed
+     * subclasses' terminal methods return {@code TypedStreamN<...>} rather than the untyped {@code
+     * StreamableIterable<Object>}.
      */
     private abstract static class Base<S extends Base<S>> {
         final ConditionalProductBuilder delegate;
@@ -121,48 +135,6 @@ public final class LambdaConditionalProductBuilder {
         public <A,B,C,D,E> Scoped5<A,B,C,D,E,S> when(List<A> a, List<B> b, List<C> c, List<D> d, List<E> e) {
             return new Scoped5<>(delegate, scopeIndexes(a, b, c, d, e), this::with);
         }
-
-        /** Returns the valid tuples, with no guarantee about their order. */
-        public StreamableIterable<Object> anyOrder() { return delegate.anyOrder(); }
-
-        /** Returns the exact number of valid tuples. */
-        public BigInteger count() { return delegate.count(); }
-
-        /** Returns valid tuples in lexicographic order. Multi-trigger Lambda rules use the DP strategy. */
-        public StreamableIterable<Object> lexOrder() { return delegate.lexOrder(); }
-
-        /** Returns valid tuples in lexicographic order using the requested strategy. */
-        public StreamableIterable<Object> lexOrder(LexOrderStrategy strategy) {
-            return delegate.lexOrder(strategy);
-        }
-
-        /** Returns valid tuples in lexicographic order using the adaptive strategy policy. */
-        public StreamableIterable<Object> lexOrder(LexOrderStrategy strategy, long estimatedLimit) {
-            return delegate.lexOrder(strategy, estimatedLimit);
-        }
-
-        /** Returns every m-th valid tuple in lexicographic rank order. */
-        public StreamableIterable<Object> lexOrderMth(BigInteger m, BigInteger start) {
-            return delegate.lexOrderMth(m, start);
-        }
-
-        /** Resolves the supplied valid-tuple ranks lazily. */
-        public StreamableIterable<Object> byRanks(Iterable<BigInteger> ranks) {
-            return delegate.byRanks(ranks);
-        }
-
-        /** Uniform random choice with replacement. */
-        public StreamableIterable<Object> choice(int sampleSize, Random random) {
-            return delegate.choice(sampleSize, random);
-        }
-
-        /** Uniform random sampling without replacement. */
-        public StreamableIterable<Object> sample(int sampleSize, Random random) {
-            return delegate.sample(sampleSize, random);
-        }
-
-        /** Returns whether no tuple is valid. */
-        public boolean isEmpty() { return delegate.isEmpty(); }
     }
 
     /** Strongly typed builder for one dimension; {@code when} filters that dimension. */
@@ -194,6 +166,48 @@ public final class LambdaConditionalProductBuilder {
         public <B> Typed2<A,B> and(List<B> dimension) {
             return new Typed2<>(delegate.and(dimension));
         }
+
+        /** Returns the valid values, with no guarantee about their order. */
+        public TypedStream1<A> anyOrder() { return new TypedStream1<>(delegate.anyOrder()); }
+
+        /** Returns the exact number of valid values. */
+        public BigInteger count() { return delegate.count(); }
+
+        /** Returns the valid values in lexicographic order. */
+        public TypedStream1<A> lexOrder() { return new TypedStream1<>(delegate.lexOrder()); }
+
+        /** Returns the valid values in lexicographic order using the requested strategy. */
+        public TypedStream1<A> lexOrder(LexOrderStrategy strategy) {
+            return new TypedStream1<>(delegate.lexOrder(strategy));
+        }
+
+        /** Returns the valid values in lexicographic order using the adaptive strategy policy. */
+        public TypedStream1<A> lexOrder(LexOrderStrategy strategy, long estimatedLimit) {
+            return new TypedStream1<>(delegate.lexOrder(strategy, estimatedLimit));
+        }
+
+        /** Returns every m-th valid value in lexicographic rank order. */
+        public TypedStream1<A> lexOrderMth(BigInteger m, BigInteger start) {
+            return new TypedStream1<>(delegate.lexOrderMth(m, start));
+        }
+
+        /** Resolves the supplied valid-value ranks lazily. */
+        public TypedStream1<A> byRanks(Iterable<BigInteger> ranks) {
+            return new TypedStream1<>(delegate.byRanks(ranks));
+        }
+
+        /** Uniform random choice with replacement. */
+        public TypedStream1<A> choice(int sampleSize, Random random) {
+            return new TypedStream1<>(delegate.choice(sampleSize, random));
+        }
+
+        /** Uniform random sampling without replacement. */
+        public TypedStream1<A> sample(int sampleSize, Random random) {
+            return new TypedStream1<>(delegate.sample(sampleSize, random));
+        }
+
+        /** Returns whether no value is valid. */
+        public boolean isEmpty() { return delegate.isEmpty(); }
     }
 
     /** Strongly typed builder for two dimensions. */
@@ -217,6 +231,48 @@ public final class LambdaConditionalProductBuilder {
         public <C> Typed3<A,B,C> and(List<C> dimension) {
             return new Typed3<>(delegate.and(dimension));
         }
+
+        /** Returns the valid tuples, with no guarantee about their order. */
+        public TypedStream2<A,B> anyOrder() { return new TypedStream2<>(delegate.anyOrder()); }
+
+        /** Returns the exact number of valid tuples. */
+        public BigInteger count() { return delegate.count(); }
+
+        /** Returns valid tuples in lexicographic order. Multi-trigger Lambda rules use the DP strategy. */
+        public TypedStream2<A,B> lexOrder() { return new TypedStream2<>(delegate.lexOrder()); }
+
+        /** Returns valid tuples in lexicographic order using the requested strategy. */
+        public TypedStream2<A,B> lexOrder(LexOrderStrategy strategy) {
+            return new TypedStream2<>(delegate.lexOrder(strategy));
+        }
+
+        /** Returns valid tuples in lexicographic order using the adaptive strategy policy. */
+        public TypedStream2<A,B> lexOrder(LexOrderStrategy strategy, long estimatedLimit) {
+            return new TypedStream2<>(delegate.lexOrder(strategy, estimatedLimit));
+        }
+
+        /** Returns every m-th valid tuple in lexicographic rank order. */
+        public TypedStream2<A,B> lexOrderMth(BigInteger m, BigInteger start) {
+            return new TypedStream2<>(delegate.lexOrderMth(m, start));
+        }
+
+        /** Resolves the supplied valid-tuple ranks lazily. */
+        public TypedStream2<A,B> byRanks(Iterable<BigInteger> ranks) {
+            return new TypedStream2<>(delegate.byRanks(ranks));
+        }
+
+        /** Uniform random choice with replacement. */
+        public TypedStream2<A,B> choice(int sampleSize, Random random) {
+            return new TypedStream2<>(delegate.choice(sampleSize, random));
+        }
+
+        /** Uniform random sampling without replacement. */
+        public TypedStream2<A,B> sample(int sampleSize, Random random) {
+            return new TypedStream2<>(delegate.sample(sampleSize, random));
+        }
+
+        /** Returns whether no tuple is valid. */
+        public boolean isEmpty() { return delegate.isEmpty(); }
     }
 
     /** Strongly typed builder for three dimensions. */
@@ -240,6 +296,48 @@ public final class LambdaConditionalProductBuilder {
         public <D> Typed4<A,B,C,D> and(List<D> dimension) {
             return new Typed4<>(delegate.and(dimension));
         }
+
+        /** Returns the valid tuples, with no guarantee about their order. */
+        public TypedStream3<A,B,C> anyOrder() { return new TypedStream3<>(delegate.anyOrder()); }
+
+        /** Returns the exact number of valid tuples. */
+        public BigInteger count() { return delegate.count(); }
+
+        /** Returns valid tuples in lexicographic order. Multi-trigger Lambda rules use the DP strategy. */
+        public TypedStream3<A,B,C> lexOrder() { return new TypedStream3<>(delegate.lexOrder()); }
+
+        /** Returns valid tuples in lexicographic order using the requested strategy. */
+        public TypedStream3<A,B,C> lexOrder(LexOrderStrategy strategy) {
+            return new TypedStream3<>(delegate.lexOrder(strategy));
+        }
+
+        /** Returns valid tuples in lexicographic order using the adaptive strategy policy. */
+        public TypedStream3<A,B,C> lexOrder(LexOrderStrategy strategy, long estimatedLimit) {
+            return new TypedStream3<>(delegate.lexOrder(strategy, estimatedLimit));
+        }
+
+        /** Returns every m-th valid tuple in lexicographic rank order. */
+        public TypedStream3<A,B,C> lexOrderMth(BigInteger m, BigInteger start) {
+            return new TypedStream3<>(delegate.lexOrderMth(m, start));
+        }
+
+        /** Resolves the supplied valid-tuple ranks lazily. */
+        public TypedStream3<A,B,C> byRanks(Iterable<BigInteger> ranks) {
+            return new TypedStream3<>(delegate.byRanks(ranks));
+        }
+
+        /** Uniform random choice with replacement. */
+        public TypedStream3<A,B,C> choice(int sampleSize, Random random) {
+            return new TypedStream3<>(delegate.choice(sampleSize, random));
+        }
+
+        /** Uniform random sampling without replacement. */
+        public TypedStream3<A,B,C> sample(int sampleSize, Random random) {
+            return new TypedStream3<>(delegate.sample(sampleSize, random));
+        }
+
+        /** Returns whether no tuple is valid. */
+        public boolean isEmpty() { return delegate.isEmpty(); }
     }
 
     /** Strongly typed builder for four dimensions. */
@@ -263,6 +361,48 @@ public final class LambdaConditionalProductBuilder {
         public <E> Typed5<A,B,C,D,E> and(List<E> dimension) {
             return new Typed5<>(delegate.and(dimension));
         }
+
+        /** Returns the valid tuples, with no guarantee about their order. */
+        public TypedStream4<A,B,C,D> anyOrder() { return new TypedStream4<>(delegate.anyOrder()); }
+
+        /** Returns the exact number of valid tuples. */
+        public BigInteger count() { return delegate.count(); }
+
+        /** Returns valid tuples in lexicographic order. Multi-trigger Lambda rules use the DP strategy. */
+        public TypedStream4<A,B,C,D> lexOrder() { return new TypedStream4<>(delegate.lexOrder()); }
+
+        /** Returns valid tuples in lexicographic order using the requested strategy. */
+        public TypedStream4<A,B,C,D> lexOrder(LexOrderStrategy strategy) {
+            return new TypedStream4<>(delegate.lexOrder(strategy));
+        }
+
+        /** Returns valid tuples in lexicographic order using the adaptive strategy policy. */
+        public TypedStream4<A,B,C,D> lexOrder(LexOrderStrategy strategy, long estimatedLimit) {
+            return new TypedStream4<>(delegate.lexOrder(strategy, estimatedLimit));
+        }
+
+        /** Returns every m-th valid tuple in lexicographic rank order. */
+        public TypedStream4<A,B,C,D> lexOrderMth(BigInteger m, BigInteger start) {
+            return new TypedStream4<>(delegate.lexOrderMth(m, start));
+        }
+
+        /** Resolves the supplied valid-tuple ranks lazily. */
+        public TypedStream4<A,B,C,D> byRanks(Iterable<BigInteger> ranks) {
+            return new TypedStream4<>(delegate.byRanks(ranks));
+        }
+
+        /** Uniform random choice with replacement. */
+        public TypedStream4<A,B,C,D> choice(int sampleSize, Random random) {
+            return new TypedStream4<>(delegate.choice(sampleSize, random));
+        }
+
+        /** Uniform random sampling without replacement. */
+        public TypedStream4<A,B,C,D> sample(int sampleSize, Random random) {
+            return new TypedStream4<>(delegate.sample(sampleSize, random));
+        }
+
+        /** Returns whether no tuple is valid. */
+        public boolean isEmpty() { return delegate.isEmpty(); }
     }
 
     /** Strongly typed builder for five dimensions. */
@@ -286,6 +426,48 @@ public final class LambdaConditionalProductBuilder {
         public ArrayBased and(List<?> dimension) {
             return new ArrayBased(delegate.and(dimension));
         }
+
+        /** Returns the valid tuples, with no guarantee about their order. */
+        public TypedStream5<A,B,C,D,E> anyOrder() { return new TypedStream5<>(delegate.anyOrder()); }
+
+        /** Returns the exact number of valid tuples. */
+        public BigInteger count() { return delegate.count(); }
+
+        /** Returns valid tuples in lexicographic order. Multi-trigger Lambda rules use the DP strategy. */
+        public TypedStream5<A,B,C,D,E> lexOrder() { return new TypedStream5<>(delegate.lexOrder()); }
+
+        /** Returns valid tuples in lexicographic order using the requested strategy. */
+        public TypedStream5<A,B,C,D,E> lexOrder(LexOrderStrategy strategy) {
+            return new TypedStream5<>(delegate.lexOrder(strategy));
+        }
+
+        /** Returns valid tuples in lexicographic order using the adaptive strategy policy. */
+        public TypedStream5<A,B,C,D,E> lexOrder(LexOrderStrategy strategy, long estimatedLimit) {
+            return new TypedStream5<>(delegate.lexOrder(strategy, estimatedLimit));
+        }
+
+        /** Returns every m-th valid tuple in lexicographic rank order. */
+        public TypedStream5<A,B,C,D,E> lexOrderMth(BigInteger m, BigInteger start) {
+            return new TypedStream5<>(delegate.lexOrderMth(m, start));
+        }
+
+        /** Resolves the supplied valid-tuple ranks lazily. */
+        public TypedStream5<A,B,C,D,E> byRanks(Iterable<BigInteger> ranks) {
+            return new TypedStream5<>(delegate.byRanks(ranks));
+        }
+
+        /** Uniform random choice with replacement. */
+        public TypedStream5<A,B,C,D,E> choice(int sampleSize, Random random) {
+            return new TypedStream5<>(delegate.choice(sampleSize, random));
+        }
+
+        /** Uniform random sampling without replacement. */
+        public TypedStream5<A,B,C,D,E> sample(int sampleSize, Random random) {
+            return new TypedStream5<>(delegate.sample(sampleSize, random));
+        }
+
+        /** Returns whether no tuple is valid. */
+        public boolean isEmpty() { return delegate.isEmpty(); }
     }
 
     /** Scoped predicate over any number of selected dimensions; the values arrive as an {@code Object[]}. */
@@ -419,5 +601,47 @@ public final class LambdaConditionalProductBuilder {
             Objects.requireNonNull(predicate, "predicate must not be null");
             return new ArrayBased(delegate.withLambdaRule(allDimensions(), predicate));
         }
+
+        /** Returns the valid tuples, with no guarantee about their order. */
+        public StreamableIterable<Object> anyOrder() { return delegate.anyOrder(); }
+
+        /** Returns the exact number of valid tuples. */
+        public BigInteger count() { return delegate.count(); }
+
+        /** Returns valid tuples in lexicographic order. Multi-trigger Lambda rules use the DP strategy. */
+        public StreamableIterable<Object> lexOrder() { return delegate.lexOrder(); }
+
+        /** Returns valid tuples in lexicographic order using the requested strategy. */
+        public StreamableIterable<Object> lexOrder(LexOrderStrategy strategy) {
+            return delegate.lexOrder(strategy);
+        }
+
+        /** Returns valid tuples in lexicographic order using the adaptive strategy policy. */
+        public StreamableIterable<Object> lexOrder(LexOrderStrategy strategy, long estimatedLimit) {
+            return delegate.lexOrder(strategy, estimatedLimit);
+        }
+
+        /** Returns every m-th valid tuple in lexicographic rank order. */
+        public StreamableIterable<Object> lexOrderMth(BigInteger m, BigInteger start) {
+            return delegate.lexOrderMth(m, start);
+        }
+
+        /** Resolves the supplied valid-tuple ranks lazily. */
+        public StreamableIterable<Object> byRanks(Iterable<BigInteger> ranks) {
+            return delegate.byRanks(ranks);
+        }
+
+        /** Uniform random choice with replacement. */
+        public StreamableIterable<Object> choice(int sampleSize, Random random) {
+            return delegate.choice(sampleSize, random);
+        }
+
+        /** Uniform random sampling without replacement. */
+        public StreamableIterable<Object> sample(int sampleSize, Random random) {
+            return delegate.sample(sampleSize, random);
+        }
+
+        /** Returns whether no tuple is valid. */
+        public boolean isEmpty() { return delegate.isEmpty(); }
     }
 }
