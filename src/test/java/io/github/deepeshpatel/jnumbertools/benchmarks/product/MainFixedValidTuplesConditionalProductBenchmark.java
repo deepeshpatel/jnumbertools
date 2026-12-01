@@ -382,7 +382,7 @@ public class MainFixedValidTuplesConditionalProductBenchmark {
                 .when(d.os).is(WINDOWS)
                 .then(d.region).isOneOf(WINDOWS_REGIONS);
 
-        return () -> checksum(builder.anyOrder().stream());
+        return () -> checksum(builder.anyOrder().stream()\n                .map(t -> List.of(t.a(), t.b(), t.c(), t.d(), t.e())));
     }
 
     // -------------------------------------------------------------------------
