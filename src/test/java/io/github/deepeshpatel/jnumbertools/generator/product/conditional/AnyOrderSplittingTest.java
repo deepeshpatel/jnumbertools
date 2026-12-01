@@ -95,7 +95,7 @@ class AnyOrderSplittingTest {
         for (int i = 0; i < 7; i++) large.add(range(1000));
         List<Integer> empty = new ArrayList<>();
         var product = Product.conditional(large.get(0), large.get(1),
-                large.get(2), large.get(3), large.get(4), large.get(5), large.get(6), empty).toUntyped();
+                large.get(2), large.get(3), large.get(4), large.get(5), large.get(6), empty);
 
         Spliterator<List<Object>> spliterator = product.anyOrder().spliterator();
         assertEquals(0L, spliterator.estimateSize());
