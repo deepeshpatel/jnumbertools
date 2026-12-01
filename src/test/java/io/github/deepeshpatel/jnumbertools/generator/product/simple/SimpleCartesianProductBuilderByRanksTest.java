@@ -23,17 +23,17 @@ public class SimpleCartesianProductBuilderByRanksTest {
         void assertCountAndContentForSpecialCase() {
             // Case 1: Single empty dimension -> count=0 like any empty dimension; any start >= 0 is
             // accepted (ValidationRules.md) and the generator yields nothing
-            var singleEmpty = Product.simple(Collections.emptyList());
+            var singleEmpty = Product.simple(Collections.emptyList()).toUntyped();
             assertTrue(singleEmpty.lexOrderMth(1, 0).stream().toList().isEmpty());
             assertTrue(singleEmpty.lexOrderMth(3, 7).stream().toList().isEmpty());
 
             // Case 2: Multiple dimensions with any empty -> count=0, mth should return []
-            var multiWithEmpty = Product.simple(A_B)
+            var multiWithEmpty = Product.simple(A_B).toUntyped()
                     .and(Collections.emptyList());
             assertTrue(multiWithEmpty.lexOrderMth(1, 0).stream().toList().isEmpty());
 
             // Case 3: All dimensions empty -> count=0, mth should return []
-            var allEmpty = Product.simple(Collections.emptyList())
+            var allEmpty = Product.simple(Collections.emptyList()).toUntyped()
                     .and(Collections.emptyList());
             assertTrue(allEmpty.lexOrderMth(1, 0).stream().toList().isEmpty());
         }
@@ -42,7 +42,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
         void shouldGenerateOutputSimilarToRepetitivePermMthWhenProductIsWithSameListMultipleTimes() {
             var decimalDigits = List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
             for (int m = 2; m < 1000; m += 2) {
-                var result = Product.simple(decimalDigits)
+                var result = Product.simple(decimalDigits).toUntyped()
                         .and(decimalDigits)
                         .and(decimalDigits)
                         .lexOrderMth(m, 0).stream().toList();
@@ -54,7 +54,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldGenerateOutputSimilarToRepetitivePermWhenMEquals1AndProductIsWithSameListMultipleTimes() {
-            var result = Product.simple(A_B_C)
+            var result = Product.simple(A_B_C).toUntyped()
                     .and(A_B_C)
                     .and(A_B_C)
                     .lexOrderMth(1, 0).stream().toList();
@@ -68,7 +68,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
             int max = A_B_C.size() * num_1_2_3.size() * num_1_to_4.size();
             int start = 3;
             for (int m = 2; m <= max / 2; m++) {
-                var builder = Product.simple(A_B_C, num_1_2_3, num_1_to_4);
+                var builder = Product.simple(A_B_C, num_1_2_3, num_1_to_4).toUntyped();
                 var all = builder.lexOrder().stream();
                 var mth = builder.lexOrderMth(m, start).stream();
                 assertEveryMthValue(all, mth, start, m);
@@ -77,7 +77,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldGenerateCorrectOutputForDifferentStartPositions() {
-            var builder = Product.simple(A_B_C).and(num_1_2_3);
+            var builder = Product.simple(A_B_C).toUntyped().and(num_1_2_3);
             assertEquals(
                     List.of(List.of('A', 1), List.of('A', 3), List.of('B', 2), List.of('C', 1), List.of('C', 3)),
                     builder.lexOrderMth(2, 0).stream().toList()
@@ -94,7 +94,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldReturnCorrectTupleAtSpecificRank() {
-            var builder = Product.simple(List.of('A', 'B', 'C'))//cartesianProduct
+            var builder = Product.simple(List.of('A', 'B', 'C')).toUntyped()//cartesianProduct
                     //.simpleProductOf(List.of('A', 'B', 'C'))   // size 3
                     .and(List.of(1, 2, 3, 4))                  // size 4
                     .and(List.of("X", "Y"));                   // size 2
@@ -108,7 +108,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void testFailFastForLexOrderMth() {
-            var builder = Product.simple(A_B_C).and(num_1_2_3);
+            var builder = Product.simple(A_B_C).toUntyped().and(num_1_2_3);
 
             // m <= 0
             var exception = assertThrows(IllegalArgumentException.class,
@@ -135,7 +135,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
     class Choice {
         @Test
         void shouldGenerateRandomChoice() {
-            var product = Product.simple(List.of("A", "B"))
+            var product = Product.simple(List.of("A", "B")).toUntyped()
                     .and(List.of("X", "Y"))
                     .choice(3, TestBase.random);
             var list = product.stream().toList();
@@ -149,7 +149,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldGenerateSingleListChoice() {
-            var product = Product.simple(List.of(0, 1, 2)).choice(2, TestBase.random);
+            var product = Product.simple(List.of(0, 1, 2)).toUntyped().choice(2, TestBase.random);
             var list = product.stream().toList();
             assertEquals(2, list.size());
             for (var item : list) {
@@ -160,7 +160,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void choice_withSingleCombination() {
-            var product = Product.simple(List.of("A")).choice(5, TestBase.random);
+            var product = Product.simple(List.of("A")).toUntyped().choice(5, TestBase.random);
             var list = product.stream().toList();
             assertEquals(5, list.size());
             assertEquals(List.of("A"), list.get(0));
@@ -171,7 +171,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
     class Sample {
         @Test
         void shouldGenerateRandomSample() {
-            var product = Product.simple(List.of("A", "B"))
+            var product = Product.simple(List.of("A", "B")).toUntyped()
                     .and(List.of("X", "Y"))
                     .sample(2, TestBase.random);
             var list = product.stream().toList();
@@ -186,7 +186,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldGenerateSingleListSample() {
-            var product = Product.simple(List.of(0, 1, 2)).sample(2, TestBase.random);
+            var product = Product.simple(List.of(0, 1, 2)).toUntyped().sample(2, TestBase.random);
             var list = product.stream().toList();
             assertEquals(2, list.size());
             assertEquals(2, list.stream().distinct().count());
@@ -202,7 +202,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldGenerateSingleRank() {
-            var product = Product.simple(List.of("A", "B"))
+            var product = Product.simple(List.of("A", "B")).toUntyped()
                     .and(List.of(1, 2));
 
             var result = product.byRanks(List.of(BigInteger.valueOf(2))).stream().toList();
@@ -213,7 +213,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldGenerateMultipleRanks() {
-            var product = Product.simple(List.of("A", "B"))
+            var product = Product.simple(List.of("A", "B")).toUntyped()
                     .and(List.of(1, 2))
                     .and(List.of("X", "Y"));
 
@@ -235,7 +235,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldThrowExceptionForNegativeRank() {
-            var product = Product.simple(List.of("A", "B"))
+            var product = Product.simple(List.of("A", "B")).toUntyped()
                     .and(List.of(1, 2));
 
             var result = product.byRanks(List.of(BigInteger.valueOf(-1)));
@@ -248,7 +248,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldThrowExceptionForOutOfBoundRank() {
-            var product = Product.simple(List.of("A", "B"))
+            var product = Product.simple(List.of("A", "B")).toUntyped()
                     .and(List.of(1, 2)); // Total 4 tuples, valid ranks 0-3
 
             var result = product.byRanks(List.of(BigInteger.valueOf(4)));
@@ -261,7 +261,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldHandleMixedValidAndInvalidRanks() {
-            var product = Product.simple(List.of("A", "B"))
+            var product = Product.simple(List.of("A", "B")).toUntyped()
                     .and(List.of(1, 2)); // Total 4 tuples
 
             var ranks = List.of(
@@ -282,7 +282,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldWorkWithSingleListProduct() {
-            var product = Product.simple(List.of("A", "B", "C"));
+            var product = Product.simple(List.of("A", "B", "C")).toUntyped();
 
             var ranks = List.of(
                     BigInteger.ZERO,
@@ -299,7 +299,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldHandleEmptyProduct() {
-            var product = Product.simple(Collections.emptyList());
+            var product = Product.simple(Collections.emptyList()).toUntyped();
 
             // An empty dimension makes count=0, so even rank 0 is out of range. This is reported lazily,
             // when the rank is reached, not when byRanks() is called.
@@ -309,7 +309,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldThrowExceptionForEmptyProductWithNonZeroRank() {
-            var product = Product.simple(Collections.emptyList());
+            var product = Product.simple(Collections.emptyList()).toUntyped();
 
             var result = product.byRanks(List.of(BigInteger.ONE));
 
@@ -320,7 +320,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldHandleLargeRanks() {
-            var product = Product.simple(List.of(0, 1, 2, 3, 4))
+            var product = Product.simple(List.of(0, 1, 2, 3, 4)).toUntyped()
                     .and(List.of(0, 1, 2, 3, 4))
                     .and(List.of(0, 1, 2, 3, 4)); // 5×5×5 = 125 total
 
@@ -335,7 +335,7 @@ public class SimpleCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldPreserveOrderOfRanks() {
-            var product = Product.simple(List.of("A", "B"))
+            var product = Product.simple(List.of("A", "B")).toUntyped()
                     .and(List.of(1, 2)); // 4 tuples: 0=[A,1], 1=[A,2], 2=[B,1], 3=[B,2]
 
             var ranks = List.of(
