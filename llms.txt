@@ -1,12 +1,14 @@
 # JNumberTools
 
-> Zero-dependency Java 21+ library for deterministic combinatorics, arbitrary-precision (`BigInteger`) ranking/unranking, lexicographical sampling, and Cartesian products with compiled constraints.
+> Lightweight, zero-runtime-dependency Java 21+ library for combinatorics and number theory, with an intuitive builder API for everyday tasks and advanced capabilities when needed: lazy generation, exact counting, arbitrary-precision (`BigInteger`) ranking/unranking, and simple, constrained and conditional Cartesian products. Over-limit Lambda predicates use an interpreted traversal fallback by default.
 
 JNumberTools provides lazy iterator/stream generators and mathematical utilities.
 
+
+
 ## Coordinates & runtime
 
-- Maven (this branch's target version): `io.github.deepeshpatel:jnumbertools:5.0.0` (use after 5.0.0 is published; the latest published release is 4.2.0)
+- Maven: `io.github.deepeshpatel:jnumbertools:5.1.0`
 - Java: 21+
 - Runtime dependencies: none
 - License: Apache-2.0
@@ -29,7 +31,7 @@ Do not use the removed `JNumberTools` facade or assume that all builders expose 
 | Power set or subsets within a size range | `Subset` | `Subset.of(...).all()` or `.inRange(from,to)` |
 | Derangements | `Derangement` | `Derangement.of(...)` |
 | Simple Cartesian product | `Product.simple(List<?>...)` | One list per dimension |
-| Constrained Cartesian product | `Product.constrained()` | Start with `ofDistinct`, `ofMultiSelect` or `ofInRange`; extend with matching builder methods |
+| Constrained Cartesian product | `Product.constrained()` | Add dimensions with `distinct(...)`, `multiSelect(...)` or `inRange(...)`; each dimension yields a selection: `List<A>` for one dimension and `TupleN<List<...>>` for 2–5; six or more use flattened untyped lists |
 | Pairwise conditional product | `Product.conditional(List<?>...)` | Compiled pairwise `.when(...).then(...)` rules |
 | Joint lambda predicates | `Product.conditional(...).withLambda(...)` | Typed overloads for 1–5 dimensions; array form for arbitrary dimensions |
 | Rank a permutation or derangement | `Rank.permutation()` | `unique`, `k`, `repetitive`, `multiset`, `derangement` |
@@ -71,7 +73,9 @@ Derangadic d = new Derangadic(4, BigInteger.valueOf(2), calculator);
 - `lexOrderMth(m,start)` and `byRanks(...)` are available only on builder types that document them.
 - `choice(n, random)` samples with replacement; `sample(n, random)` samples without replacement.
 - Generators are lazy and re-iterable. Use `.stream()` to consume them as streams.
-- The Compiled Conditional Product supports pairwise rules and rank-based operations. The Lambda builder exposes `lexOrder()`, `anyOrder()`, `lexOrderMth(...)`, `byRanks(...)`, `choice(...)`, `sample(...)`, `count()` and `isEmpty()`. Typed whole-product predicates support up to five dimensions; use the array-based form for arbitrary dimensions. Scoped predicates inspect only their selected dimensions.
+- Typed result shapes for product builders: a one-dimensional Simple or Conditional Product yields the dimension value; two through five dimensions yield `Tuple2` through `Tuple5`; six or more dimensions use the untyped builder. A one-dimensional Constrained Product yields `List<A>`, and two through five dimensions yield `Tuple2<List<A>, ...>` through `Tuple5<List<...>, ...>`; six or more dimensions use the flattened untyped result.
+- The Constrained Product supports `lexOrder()`, `lexOrderMth(...)`, `byRanks(...)`, `choice(...)`, `sample(...)`, `count()` and `isEmpty()`. The Pre-Compiled Conditional Product supports pairwise rules and rank-based operations. Its Lambda Engine normally exposes `lexOrder()`, `anyOrder()`, `lexOrderMth(...)`, `byRanks(...)`, `choice(...)`, `sample(...)`, `count()` and `isEmpty()`. Typed whole-product predicates support up to five dimensions. Pass the dimensions explicitly to `withLambda(dim1, ...)` to retain the typed result; no-argument `withLambda()` selects the array-based predicate API for arbitrary dimensions. Scoped predicates inspect only their selected dimensions.
+- Lambda rules are compiled when their scope requires at most 1,000,000 predicate probes. Above that limit, the default `ProbeLimitFallback.INTERPRETED` retains the rule for lazy sequential evaluation during traversal. With an interpreted guard, `lexOrder()`, `anyOrder()` and `isEmpty()` work; `count()`, `byRanks(...)`, `lexOrderMth(...)`, `choice(...)` and `sample(...)` throw `UnsupportedOperationException`. The fallback uses a full-width odometer and does not retain prefix-pruning or parallel partitioning. Pass `ProbeLimitFallback.THROW` to reject over-limit rules instead.
 - The Calculator may be shared across entry points that accept it, allowing combinatorial caches to be reused.
 
 ## Cartesian Product Performance
@@ -79,7 +83,7 @@ Derangadic d = new Derangadic(4, BigInteger.valueOf(2), calculator);
 Benchmarks against Java Stream implementations show:
 
 - **Simple Product:** JMH full-traversal measurements show approximately 2.1×–2.4× faster execution than nested Java Streams for tested dimension sizes 5–40 (up to 2.56 million tuples).
-- **Conditional Product:** The compiled pairwise-rule and Lambda engines show nearly identical traversal performance and are approximately 1.5×–2× faster than an incrementally pruned Java Stream in the supplied five-dimensional benchmark.
+- **Conditional Product:** In the measured workloads, the compiled engine was about 2× faster when more than 50% of tuples were valid, and many times faster when fewer than 5% were valid, compared with an incrementally pruned Java Stream. These are workload-dependent observations, not guarantees.
 - **Scale tested:** Conditional Product completed full traversal of up to approximately 756.9 million valid configurations.
 
 The Simple Product and Conditional Product figures come from different workloads and baselines; do not compare their speedup figures directly. These are benchmark observations, not guarantees. Performance depends on dimension sizes, validity ratios, constraint structure, and tuple-consumption costs.

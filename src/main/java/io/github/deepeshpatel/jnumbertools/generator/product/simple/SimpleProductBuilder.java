@@ -15,10 +15,7 @@ import java.util.*;
 /**
  * Builder for generating simple Cartesian products of multiple sets.
  *
- * <p>Instances are <em>immutable</em>: {@link #and(List)} returns a new builder
- * with the additional dimension appended; the original is unchanged. This means
- * chained calls like {@code b.and(x).and(y)} are safe and {@code b} remains a
- * valid single-dimension builder throughout.
+ * <p>Instances are <em>immutable</em>; all dimensions are supplied when the builder is created.
  *
  * <h2>Rules (see {@code ValidationRules.md})</h2>
  * <ul>
@@ -50,7 +47,6 @@ import java.util.*;
  * <h2>Implementation notes</h2>
  * <ul>
  *   <li>Rank decomposition uses direct {@code list.get(index)}: O(1) per dimension.</li>
- *   <li>{@code and()} copies only the new dimension plus the O(dimensions) list of lists.</li>
  *   <li>{@code count()} is computed once, whenever a dimension is added.</li>
  * </ul>
  *
@@ -102,7 +98,7 @@ public final class SimpleProductBuilder implements Builder<Object> {
     }
 
     /**
-     * Private constructor shared by the public one and {@link #and(List)}; the caller has already made the
+     * Private constructor shared by the public constructors; the caller has already made the
      * defensive copies. The second parameter only distinguishes it from the public constructor (same erasure).
      */
     private SimpleProductBuilder(List<List<?>> allLists, Void unused) {
@@ -123,28 +119,7 @@ public final class SimpleProductBuilder implements Builder<Object> {
         return sizes;
     }
 
-    // ── Dimension chaining ───────────────────────────────────────────────────
-
-    /**
-     * Returns a <em>new</em> builder with {@code elements} appended as the next dimension.
-     * This builder is not modified.
-     *
-     * @param elements the new dimension; copied. An empty list is allowed and makes the product empty.
-     * @return new immutable builder
-     * @throws NullPointerException if {@code elements} is null or contains a null element
-     */
-    public SimpleProductBuilder and(List<?> elements) {
-        List<?> copy = snapshot(elements);
-        List<List<?>> newLists = new ArrayList<>(allLists.size() + 1); // O(dimensions)
-        newLists.addAll(allLists);
-        newLists.add(copy);
-
-        // Reuse the already-computed dimension sizes; only the appended dimension needs a new BigInteger.
-        BigInteger[] newDimSizes = Arrays.copyOf(dimSizes, dimSizes.length + 1);
-        newDimSizes[dimSizes.length] = BigInteger.valueOf(copy.size());
-
-        return new SimpleProductBuilder(Collections.unmodifiableList(newLists), newDimSizes, null);
-    }
+    
 
     // ── Builder interface ────────────────────────────────────────────────────
 

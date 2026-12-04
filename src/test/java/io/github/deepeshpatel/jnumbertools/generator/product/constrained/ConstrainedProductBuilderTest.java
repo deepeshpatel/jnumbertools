@@ -21,55 +21,55 @@ class ConstrainedProductBuilderTest {
     private final List<Integer> setB = of(1, 2, 3, 4);
 
     @Test
-    void andDistinct() {
-        var builder = product.ofDistinct(2, setA);
+    void distinct() {
+        var builder = product.distinct(2, setA);
 
         // Test adding distinct dimension
-        var builderWithB = builder.andDistinct(2, setB);
+        var builderWithB = builder.distinct(2, setB);
         assertNotSame(builder, builderWithB);
         assertEquals(calculator.nCr(3,2).multiply(calculator.nCr(4,2)), builderWithB.count());
 
         // Test null input
-        var exp = assertThrows(NullPointerException.class, () -> builder.andDistinct(2, (List<?>) null));
+        var exp = assertThrows(NullPointerException.class, () -> builder.distinct(2, (List<?>) null));
         assertTrue(exp.getMessage().startsWith(errMsgNullInput));
 
         // Test empty list with quantity > 0 - results in zero count
-        var builderWithEmpty = builder.andDistinct(2, Collections.emptyList());
+        var builderWithEmpty = builder.distinct(2, Collections.emptyList());
         assertEquals(BigInteger.ZERO, builderWithEmpty.count());
 
         // Test quantity = 0 with empty list - results in one empty combination
-        var builderWithZero = builder.andDistinct(0, Collections.emptyList());
+        var builderWithZero = builder.distinct(0, Collections.emptyList());
         assertEquals(calculator.nCr(3,2), builderWithZero.count()); // First dimension still contributes
     }
 
     @Test
-    void andMultiSelect() {
-        var builder = product.ofMultiSelect(2, setA);
+    void multiSelect() {
+        var builder = product.multiSelect(2, setA);
 
         // Test adding multi-select dimension
-        var builderWithB = builder.andMultiSelect(2, setB);
+        var builderWithB = builder.multiSelect(2, setB);
         assertNotSame(builder, builderWithB);
         assertEquals(calculator.nCrRepetitive(3,2).multiply(calculator.nCrRepetitive(4,2)), builderWithB.count());
 
         // Test null input
-        var exp = assertThrows(NullPointerException.class, () -> builder.andMultiSelect(2, (List<?>) null));
+        var exp = assertThrows(NullPointerException.class, () -> builder.multiSelect(2, (List<?>) null));
         assertTrue(exp.getMessage().startsWith(errMsgNullInput));
 
         // Test empty list with quantity > 0 - results in zero count
-        var builderWithEmpty = builder.andMultiSelect(2, Collections.emptyList());
+        var builderWithEmpty = builder.multiSelect(2, Collections.emptyList());
         assertEquals(BigInteger.ZERO, builderWithEmpty.count());
 
         // Test quantity = 0 with empty list
-        var builderWithZero = builder.andMultiSelect(0, Collections.emptyList());
+        var builderWithZero = builder.multiSelect(0, Collections.emptyList());
         assertEquals(calculator.nCrRepetitive(3,2), builderWithZero.count());
     }
 
     @Test
-    void andInRange() {
-        var builder = product.ofInRange(1, 2, setA);
+    void inRange() {
+        var builder = product.inRange(1, 2, setA);
 
         // Test adding in-range dimension
-        var builderWithB = builder.andInRange(1, 3, setB);
+        var builderWithB = builder.inRange(1, 3, setB);
         assertNotSame(builder, builderWithB);
 
         BigInteger expectedFirst = calculator.totalSubsetsInRange(1, 2, 3); // C(3,1)+C(3,2)=3+3=6
@@ -77,24 +77,24 @@ class ConstrainedProductBuilderTest {
         assertEquals(expectedFirst.multiply(expectedSecond), builderWithB.count());
 
         // Test null input
-        var exp = assertThrows(NullPointerException.class, () -> builder.andInRange(1, 2, (List<?>) null));
+        var exp = assertThrows(NullPointerException.class, () -> builder.inRange(1, 2, (List<?>) null));
         assertTrue(exp.getMessage().startsWith(errMsgNullInput));
 
         // Test invalid range (from > to)
-        assertThrows(IllegalArgumentException.class, () -> builder.andInRange(3, 1, setB));
+        assertThrows(IllegalArgumentException.class, () -> builder.inRange(3, 1, setB));
 
         // Test range exceeding element count
-        assertThrows(IllegalArgumentException.class, () -> builder.andInRange(1, 5, setB));
+        assertThrows(IllegalArgumentException.class, () -> builder.inRange(1, 5, setB));
 
         // Test empty list with valid range [0,0] - should add dimension with count=1
-        var builderWithEmpty = builder.andInRange(0, 0, Collections.emptyList());
+        var builderWithEmpty = builder.inRange(0, 0, Collections.emptyList());
         assertEquals(expectedFirst.multiply(BigInteger.ONE), builderWithEmpty.count()); // 6 × 1 = 6
     }
 
     @Test
     void lexOrder() {
-        var builder = product.ofDistinct(2, setA)
-                .andMultiSelect(2, setB);
+        var builder = product.distinct(2, setA)
+                .multiSelect(2, setB);
 
         // Test returns generator (not null)
         assertNotNull(builder.lexOrder());
@@ -107,8 +107,8 @@ class ConstrainedProductBuilderTest {
 
     @Test
     void lexOrderMth() {
-        var builder = product.ofDistinct(2, setA)
-                .andMultiSelect(2, setB);
+        var builder = product.distinct(2, setA)
+                .multiSelect(2, setB);
 
         // Test returns generator for valid params
         assertNotNull(builder.lexOrderMth(2, 1));
@@ -124,8 +124,8 @@ class ConstrainedProductBuilderTest {
 
     @Test
     void byRanks() {
-        var builder = product.ofDistinct(2, setA)
-                .andMultiSelect(2, setB);
+        var builder = product.distinct(2, setA)
+                .multiSelect(2, setB);
 
         // Test returns generator for valid ranks
         var ranks = List.of(BigInteger.ZERO, BigInteger.ONE);
@@ -142,36 +142,36 @@ class ConstrainedProductBuilderTest {
 
     @Test
     void count() {
-        var builder = product.ofDistinct(2, setA)
-                .andMultiSelect(2, setB);
+        var builder = product.distinct(2, setA)
+                .multiSelect(2, setB);
 
         BigInteger expected = calculator.nCr(3,2).multiply(calculator.nCrRepetitive(4,2)); // 3 × 10 = 30
         assertEquals(expected, builder.count());
 
         // Test with empty dimension (quantity=0) - count unchanged
-        var builderWithEmpty = product.ofDistinct(2, setA)
-                .andDistinct(0, Collections.emptyList());
+        var builderWithEmpty = product.distinct(2, setA)
+                .distinct(0, Collections.emptyList());
         assertEquals(calculator.nCr(3,2), builderWithEmpty.count()); // Only first dimension counts (3)
 
         // Test empty first dimension with quantity > 0
-        var emptyFirst = product.ofDistinct(0, Collections.emptyList())
-                .andMultiSelect(2, setB);
+        var emptyFirst = product.distinct(0, Collections.emptyList())
+                .multiSelect(2, setB);
         assertEquals(calculator.nCrRepetitive(4,2), emptyFirst.count()); // 1 × 10 = 10
 
         // Test empty input (Φ) - should have count 1
-        var emptyBuilder = product.ofDistinct(0, Collections.emptyList());
+        var emptyBuilder = product.distinct(0, Collections.emptyList());
         assertEquals(BigInteger.ONE, emptyBuilder.count());
 
         // Test product with empty dimension (quantity>0) - should be zero
-        var productWithEmpty = product.ofDistinct(2, setA)
-                .andDistinct(2, Collections.emptyList());
+        var productWithEmpty = product.distinct(2, setA)
+                .distinct(2, Collections.emptyList());
         assertEquals(BigInteger.ZERO, productWithEmpty.count());
     }
 
     @Test
     void    choice() {
-        var builder = product.ofDistinct(2, setA)
-                .andMultiSelect(2, setB);
+        var builder = product.distinct(2, setA)
+                .multiSelect(2, setB);
 
         // Test returns generator for valid sample size
         assertNotNull(builder.choice(5, TestBase.random));
@@ -185,8 +185,8 @@ class ConstrainedProductBuilderTest {
 
     @Test
     void sample() {
-        var builder = product.ofDistinct(2, setA)
-                .andMultiSelect(2, setB);
+        var builder = product.distinct(2, setA)
+                .multiSelect(2, setB);
 
         BigInteger total = builder.count();
 

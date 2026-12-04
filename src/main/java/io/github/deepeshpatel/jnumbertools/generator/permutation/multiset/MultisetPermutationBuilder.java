@@ -206,15 +206,16 @@ public final class MultisetPermutationBuilder<T> implements Builder<T> {
      * where mᵢ are the frequencies of the elements.
      * </p>
      *
-     * @param sampleSize the number of permutations to generate; must be positive and ≤ n! / (m₁!·m₂!·…)
+     * @param sampleSize the number of permutations to generate; must be non-negative and ≤ n! / (m₁!·m₂!·…)
      * @param random the random generator to use
      * @return a new {@link MultisetPermutationByRanks} instance for random sampling
-     * @throws IllegalArgumentException if {@code sampleSize} is not positive or exceeds total permutations
+     * @throws IllegalArgumentException if {@code sampleSize} is negative or exceeds the total number of permutations
+     * @throws NullPointerException if {@code random} is null
      */
     public MultisetPermutationByRanks<T> sample(int sampleSize, Random random) {
         BigInteger total = calculator.multinomial(options.values().stream().mapToInt(Integer::intValue).toArray());
-        if (sampleSize <= 0 || BigInteger.valueOf(sampleSize).compareTo(total) > 0) {
-            throw new IllegalArgumentException("Sample size must be positive and not exceed total permutations");
+        if (BigInteger.valueOf(sampleSize).compareTo(total) > 0) {
+            throw new IllegalArgumentException("Sample size must not exceed total permutations");
         }
         return new MultisetPermutationByRanks<>(options, new BigIntegerSample(total, sampleSize, random), calculator);
     }
@@ -226,16 +227,14 @@ public final class MultisetPermutationBuilder<T> implements Builder<T> {
      * where mᵢ are the frequencies of the elements.
      * </p>
      *
-     * @param sampleSize the number of permutations to generate; must be positive
-     *  @param random the random generator to use
+     * @param sampleSize the number of permutations to generate; must be non-negative
+     * @param random the random generator to use
      * @return a new {@link MultisetPermutationByRanks} instance for random sampling with replacement
-     * @throws IllegalArgumentException if {@code sampleSize} is not positive
+     * @throws IllegalArgumentException if {@code sampleSize} is negative
+     * @throws NullPointerException if {@code random} is null
      */
     @Override
     public MultisetPermutationByRanks<T> choice(int sampleSize, Random random) {
-        if (sampleSize <= 0) {
-            throw new IllegalArgumentException("Sample size must be positive");
-        }
         BigInteger total = calculator.multinomial(options.values().stream().mapToInt(Integer::intValue).toArray());
         return new MultisetPermutationByRanks<>(options, new BigIntegerChoice(total, sampleSize, random), calculator);
     }

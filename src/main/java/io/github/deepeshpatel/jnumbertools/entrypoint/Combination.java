@@ -54,39 +54,86 @@ public final class Combination {
         return new CombinationsBuilder();
     }
 
-    /** Creates unique r-combinations from the integer range {@code [0, n)}. */
+    /**
+     * Creates unique {@code r}-combinations from the integer range {@code [0, n)}.
+     *
+     * @param n size of the source range
+     * @param r number of elements in each combination
+     * @return a builder for generating the combinations
+     */
     public static UniqueCombinationBuilder<Integer> unique(int n, int r) {
         return factory().unique(n, r);
     }
 
-    /** Creates unique r-combinations from the supplied elements. */
+    /**
+     * Creates unique {@code r}-combinations from the supplied elements.
+     *
+     * @param <T> element type
+     * @param r number of elements in each combination
+     * @param elements source elements from which combinations are formed
+     * @return a builder for generating unique combinations
+     */
     @SafeVarargs
     public static <T> UniqueCombinationBuilder<T> unique(int r, T... elements) {
         return factory().unique(r, elements);
     }
 
-    /** Creates unique r-combinations from the supplied list. */
+    /**
+     * Creates unique {@code r}-combinations from the supplied list.
+     *
+     * @param <T> element type
+     * @param r number of elements in each combination
+     * @param elements source elements from which combinations are formed
+     * @return a builder for generating unique combinations
+     */
     public static <T> UniqueCombinationBuilder<T> unique(int r, List<T> elements) {
         return factory().unique(r, elements);
     }
 
-    /** Creates repetitive r-combinations from the integer range {@code [0, n)}. */
+    /**
+     * Creates {@code r}-combinations with repetition from the integer range {@code [0, n)}.
+     *
+     * @param n size of the source range
+     * @param r number of elements in each combination
+     * @return a builder for generating repetitive combinations
+     */
     public static RepetitiveCombinationBuilder<Integer> repetitive(int n, int r) {
         return factory().repetitive(n, r);
     }
 
-    /** Creates repetitive r-combinations from the supplied elements. */
+    /**
+     * Creates {@code r}-combinations with repetition from the supplied elements.
+     *
+     * @param <T> element type
+     * @param r number of elements in each combination
+     * @param elements source elements from which combinations are formed
+     * @return a builder for generating repetitive combinations
+     */
     @SafeVarargs
     public static <T> RepetitiveCombinationBuilder<T> repetitive(int r, T... elements) {
         return factory().repetitive(r, elements);
     }
 
-    /** Creates repetitive r-combinations from the supplied list. */
+    /**
+     * Creates {@code r}-combinations with repetition from the supplied list.
+     *
+     * @param <T> element type
+     * @param r number of elements in each combination
+     * @param elements source elements from which combinations are formed
+     * @return a builder for generating repetitive combinations
+     */
     public static <T> RepetitiveCombinationBuilder<T> repetitive(int r, List<T> elements) {
         return factory().repetitive(r, elements);
     }
 
-    /** Creates r-combinations from the supplied multiset frequencies. */
+    /**
+     * Creates {@code r}-combinations from the supplied multiset frequencies.
+     *
+     * @param <T> element type
+     * @param options elements and their available multiplicities, in iteration order
+     * @param r number of elements in each combination
+     * @return a builder for generating multiset combinations
+     */
     public static <T> MultisetCombinationBuilder<T> multiset(LinkedHashMap<T, Integer> options, int r) {
         return factory().multiset(options, r);
     }

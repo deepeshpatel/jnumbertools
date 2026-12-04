@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * Static entry point for subset generation.
  *
- * <p>Use {@code all()} or {@code inRange(from, to)} on the returned selector
+ * <p>Use {@code all()}, {@code nonEmpty()}, or {@code inRange(from, to)} on the returned selector
  * to choose which subset sizes to generate.</p>
  *
  * <p>The static factories use an internally managed {@link io.github.deepeshpatel.jnumbertools.datastructure.Calculator}
@@ -32,6 +32,7 @@ import java.util.List;
  *
  * <pre>{@code
  * Subset.of("A", "B", "C").all().lexOrder();
+ * Subset.of("A", "B", "C").nonEmpty().lexOrder();
  * Subset.of("A", "B", "C").inRange(1, 2).lexOrder();
  * Subset.of(5).all().lexOrder();
  * }</pre>

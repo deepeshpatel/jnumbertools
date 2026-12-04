@@ -26,8 +26,8 @@ class MultisetPermutationBuilderTest {
                   | start < 0                                         | IllegalArgumentException
                   | start ≥ count()                                   | IllegalArgumentException
     byRanks()     | null ranks                                        | IllegalArgumentException
-    choice()      | sampleSize ≤ 0                                    | IllegalArgumentException
-    sample()      | sampleSize ≤ 0                                    | IllegalArgumentException
+    choice()      | sampleSize < 0                                    | IllegalArgumentException
+    sample()      | sampleSize < 0                                    | IllegalArgumentException
                   | sampleSize > count()                              | IllegalArgumentException
     count()       | none (always valid)                               | -
     */

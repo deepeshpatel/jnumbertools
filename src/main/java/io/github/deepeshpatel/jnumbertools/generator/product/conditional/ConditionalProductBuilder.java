@@ -47,19 +47,21 @@ import java.util.function.Predicate;
  * <p>{@code when(A).is(x).then(B).isOneOf(y, z)} means: whenever the value chosen from {@code A}
  * is {@code x}, the value chosen from {@code B} must be {@code y} or {@code z}. Every completed
  * pairwise rule is combined with the other rules using AND. Dimensions are identified by the same
- * list instance passed to {@code Product.conditional(...)} or {@code and}. More complex joint predicates
+ * list instance passed to {@code Product.conditional(...)}. More complex joint predicates
  * can be expressed through the Lambda Conditional Product API.</p>
  *
  * <h2>What is supported</h2>
  * <p>This builder supports pairwise rules expressed with {@code when(...).then(...)}.
  * It provides lexicographic and any-order traversal, exact counting, rank-based traversal,
- * and random choice and sampling. Joint predicates can also be compiled through the Lambda Conditional
- * Product API while retaining the same counting and traversal capabilities.</p>
+ * and random choice and sampling. Joint predicates added through the Lambda Conditional Product API are
+ * compiled when their probe count is within the configured limit, retaining exact counting and rank-based
+ * operations. An over-limit predicate uses interpreted traversal by default; exact counting, rank-based
+ * operations, random choice, and sampling are unavailable while an interpreted rule is present.</p>
  *
  * <h2>Practical performance guidance: dimension order</h2>
  * <p>Dimension declaration order can affect the amount of work required by lexicographic traversal.
- * The order is the order in which the dimensions are supplied to {@code Product.conditional(...)}
- * and {@link #and(List)}. It also defines the tuple positions and lexicographic encounter order, so
+ * The order is the order in which the dimensions are supplied to {@code Product.conditional(...)}.
+ * It also defines the tuple positions and lexicographic encounter order, so
  * changing it changes the order (and positional meaning) of the generated tuples.</p>
  *
  * <p>During prefix-pruned traversal, a pairwise rule can be checked when the latter of its two dimensions
@@ -90,7 +92,7 @@ import java.util.function.Predicate;
  * it may benefit from partitioned execution when used with a parallel stream, but does not require or
  * guarantee parallel execution.</p>
  *
- * <p>Instances are immutable and thread-safe. Calls to {@code and(...)} and completed rule chains return
+ * <p>Instances are immutable and thread-safe. Completed rule chains return
  * new builders; intermediate {@code when(...)} and {@code then(...)} steps do not modify the existing
  * builder.</p>
  *
@@ -163,11 +165,7 @@ public final class ConditionalProductBuilder implements Builder<Object> {
     }
 
     /**
-     * Creates a builder with two or more dimensions, equivalent to calling
-     * {@link #ConditionalProductBuilder(List)} with {@code first} and then adding each remaining
-     * dimension through {@link #and(List)}, but in a single pass: the dimension list, the identity
-     * indexes and the rule compiler are built once, so the cost is O(dimensions) rather than the
-     * O(dimensions²) of repeated {@code .and(...)} calls.
+     * Creates a builder with two or more dimensions in one pass.
      *
      * @param first the first dimension; copied. An empty list is allowed and makes the product empty.
      * @param second the second dimension; copied
@@ -178,10 +176,6 @@ public final class ConditionalProductBuilder implements Builder<Object> {
         this(snapshotAll(first, second, additional), callerListsOf(first, second, additional));
     }
 
-    private ConditionalProductBuilder(ConditionalProductBuilder source) {
-        this(source.model, source.originals);
-    }
-
     private ConditionalProductBuilder(ConstraintModel model, List<List<?>> originals) {
         this.model = model;
         this.originals = originals;
@@ -190,9 +184,8 @@ public final class ConditionalProductBuilder implements Builder<Object> {
 
     /**
      * Builds a builder directly from already-snapshotted dimensions and the caller's parallel list of
-     * original instances. Used by the multi-argument constructor, which does not go through repeated
-     * {@link #and(List)} calls: those would copy the growing dimension list, indexes and rule compiler
-     * once per dimension, making the whole construction O(d²). With this constructor it is O(d).
+     * original instances. Used by the multi-argument constructor to build the dimension index and
+     * rule compiler in one pass.
      *
      * @param copies    private snapshots, one per dimension (element i is the snapshot of originals.get(i))
      * @param originals the caller's list instances, kept only for identity comparison in the rule API
@@ -223,27 +216,14 @@ public final class ConditionalProductBuilder implements Builder<Object> {
         return lists;
     }
 
-    /**
-     * Returns a <em>new</em> builder with {@code elements} appended as the next dimension.
-     * @param elements the new dimension; copied. An empty list is allowed and makes the product empty.
-     * @return new immutable builder
-     * @throws NullPointerException if {@code elements} is null or contains a null element
-     */
-    public ConditionalProductBuilder and(List<?> elements) {
-        List<?> copy = snapshot(elements);
-        List<List<?>> newOriginals = new ArrayList<>(originals);
-        newOriginals.add(elements);
-        return new ConditionalProductBuilder(model.withDimension(copy),
-                Collections.unmodifiableList(newOriginals));
-    }
+    
 
     //Rule Methods
 
     /**
      * Starts a rule: {@code when(A).is(x).then(B).isOneOf(y, z)}.
      *
-     * @param dimension the same list instance that was passed to {@code Product.conditional(...)} or
-     *                  {@code and}
+     * @param dimension the same list instance that was passed to {@code Product.conditional(...)}
      * @return the next step of the rule
      * @throws NullPointerException     if {@code dimension} is null
      * @throws IllegalArgumentException if the list is not one of this product's dimensions, or the same
@@ -270,29 +250,77 @@ public final class ConditionalProductBuilder implements Builder<Object> {
             this.startsAlternative = startsAlternative;
         }
 
-        /** The chosen value equals {@code value}. */
+        /** The chosen value equals {@code value}.
+         *
+         * @param value value used to evaluate the trigger
+         * @return a trigger expression for this condition
+         */
         public Trigger is(Object value) { return trigger(List.of(nonNull(value)), false); }
-        /** The chosen value is greater than {@code value}, using its natural ordering. */
+        /** The chosen value is greater than {@code value}, using its natural ordering.
+         *
+         * @param value value used to evaluate the trigger
+         * @return a trigger expression for this condition
+         */
         public Trigger isGreaterThan(Object value) { return trigger(ComparisonPredicates.greaterThan(value)); }
-        /** The chosen value is greater than or equal to {@code value}, using its natural ordering. */
+        /** The chosen value is greater than or equal to {@code value}, using its natural ordering.
+         *
+         * @param value value used to evaluate the trigger
+         * @return a trigger expression for this condition
+         */
         public Trigger isGreaterThanOrEqual(Object value) { return trigger(ComparisonPredicates.greaterThanOrEqual(value)); }
-        /** The chosen value is less than {@code value}, using its natural ordering. */
+        /** The chosen value is less than {@code value}, using its natural ordering.
+         *
+         * @param value value used to evaluate the trigger
+         * @return a trigger expression for this condition
+         */
         public Trigger isLessThan(Object value) { return trigger(ComparisonPredicates.lessThan(value)); }
-        /** The chosen value is less than or equal to {@code value}, using its natural ordering. */
+        /** The chosen value is less than or equal to {@code value}, using its natural ordering.
+         *
+         * @param value value used to evaluate the trigger
+         * @return a trigger expression for this condition
+         */
         public Trigger isLessThanOrEqual(Object value) { return trigger(ComparisonPredicates.lessThanOrEqual(value)); }
-        /** The chosen value is anything except {@code value}. */
+        /** The chosen value is anything except {@code value}.
+         *
+         * @param value value used to evaluate the trigger
+         * @return a trigger expression for this condition
+         */
         public Trigger isNot(Object value) { return trigger(List.of(nonNull(value)), true); }
-        /** The chosen value is one of {@code values} (at least one is required). */
+        /** The chosen value is one of {@code values}.
+         *
+         * @param values candidate values used to evaluate the trigger
+         * @return a trigger expression for this condition
+         */
         public Trigger isOneOf(Object... values) { return trigger(asList(values), false); }
-        /** The chosen value is one of {@code values} (at least one is required). */
+        /** The chosen value is one of {@code values}.
+         *
+         * @param values candidate values used to evaluate the trigger
+         * @return a trigger expression for this condition
+         */
         public Trigger isOneOf(Collection<?> values) { return trigger(values, false); }
-        /** The chosen value is none of {@code values} (at least one is required). */
+        /** The chosen value is none of {@code values}.
+         *
+         * @param values candidate values used to evaluate the trigger
+         * @return a trigger expression for this condition
+         */
         public Trigger isNoneOf(Object... values) { return trigger(asList(values), true); }
-        /** The chosen value is none of {@code values} (at least one is required). */
+        /** The chosen value is none of {@code values}.
+         *
+         * @param values candidate values used to evaluate the trigger
+         * @return a trigger expression for this condition
+         */
         public Trigger isNoneOf(Collection<?> values) { return trigger(values, true); }
-        /** Alias of {@link #isNoneOf(Object...)}. */
+        /** Alias of {@link #isNoneOf(Object...)}.
+         *
+         * @param values candidate values used to evaluate the trigger
+         * @return a trigger expression for this condition
+         */
         public Trigger isNotIn(Object... values) { return isNoneOf(values); }
-        /** Alias of {@link #isNoneOf(Collection)}. */
+        /** Alias of {@link #isNoneOf(Collection)}.
+         *
+         * @param values candidate values used to evaluate the trigger
+         * @return a trigger expression for this condition
+         */
         public Trigger isNotIn(Collection<?> values) { return isNoneOf(values); }
 
         private Trigger trigger(Collection<?> values, boolean negate) {
@@ -353,29 +381,77 @@ public final class ConditionalProductBuilder implements Builder<Object> {
             this.targetDim = targetDim;
         }
 
-        /** The value must equal {@code value}. */
+        /** The value must equal {@code value}.
+         *
+         * @param value value or values used to constrain the target dimension
+         * @return a new builder containing the completed rule
+         */
         public ConditionalProductBuilder is(Object value) { return apply(List.of(nonNull(value)), false); }
-        /** The value must be greater than {@code value}, using its natural ordering. */
+        /** The value must be greater than {@code value}, using its natural ordering.
+         *
+         * @param value value or values used to constrain the target dimension
+         * @return a new builder containing the completed rule
+         */
         public ConditionalProductBuilder isGreaterThan(Object value) { return apply(ComparisonPredicates.greaterThan(value)); }
-        /** The value must be greater than or equal to {@code value}, using its natural ordering. */
+        /** The value must be greater than or equal to {@code value}, using its natural ordering.
+         *
+         * @param value value or values used to constrain the target dimension
+         * @return a new builder containing the completed rule
+         */
         public ConditionalProductBuilder isGreaterThanOrEqual(Object value) { return apply(ComparisonPredicates.greaterThanOrEqual(value)); }
-        /** The value must be less than {@code value}, using its natural ordering. */
+        /** The value must be less than {@code value}, using its natural ordering.
+         *
+         * @param value value or values used to constrain the target dimension
+         * @return a new builder containing the completed rule
+         */
         public ConditionalProductBuilder isLessThan(Object value) { return apply(ComparisonPredicates.lessThan(value)); }
-        /** The value must be less than or equal to {@code value}, using its natural ordering. */
+        /** The value must be less than or equal to {@code value}, using its natural ordering.
+         *
+         * @param value value or values used to constrain the target dimension
+         * @return a new builder containing the completed rule
+         */
         public ConditionalProductBuilder isLessThanOrEqual(Object value) { return apply(ComparisonPredicates.lessThanOrEqual(value)); }
-        /** The value must be anything except {@code value}. */
+        /** The value must be anything except {@code value}.
+         *
+         * @param value value or values used to constrain the target dimension
+         * @return a new builder containing the completed rule
+         */
         public ConditionalProductBuilder isNot(Object value) { return apply(List.of(nonNull(value)), true); }
-        /** The value must be one of {@code values} (at least one is required). */
+        /** The value must be one of {@code values}.
+         *
+         * @param values value or values used to constrain the target dimension
+         * @return a new builder containing the completed rule
+         */
         public ConditionalProductBuilder isOneOf(Object... values) { return apply(asList(values), false); }
-        /** The value must be one of {@code values} (at least one is required). */
+        /** The value must be one of {@code values}.
+         *
+         * @param values value or values used to constrain the target dimension
+         * @return a new builder containing the completed rule
+         */
         public ConditionalProductBuilder isOneOf(Collection<?> values) { return apply(values, false); }
-        /** The value must be none of {@code values} (at least one is required). */
+        /** The value must be none of {@code values}.
+         *
+         * @param values value or values used to constrain the target dimension
+         * @return a new builder containing the completed rule
+         */
         public ConditionalProductBuilder isNoneOf(Object... values) { return apply(asList(values), true); }
-        /** The value must be none of {@code values} (at least one is required). */
+        /** The value must be none of {@code values}.
+         *
+         * @param values value or values used to constrain the target dimension
+         * @return a new builder containing the completed rule
+         */
         public ConditionalProductBuilder isNoneOf(Collection<?> values) { return apply(values, true); }
-        /** Alias of {@link #isNoneOf(Object...)}. */
+        /** Alias of {@link #isNoneOf(Object...)}.
+         *
+         * @param values value or values used to constrain the target dimension
+         * @return a new builder containing the completed rule
+         */
         public ConditionalProductBuilder isNotIn(Object... values) { return isNoneOf(values); }
-        /** Alias of {@link #isNoneOf(Collection)}. */
+        /** Alias of {@link #isNoneOf(Collection)}.
+         *
+         * @param values value or values used to constrain the target dimension
+         * @return a new builder containing the completed rule
+         */
         public ConditionalProductBuilder isNotIn(Collection<?> values) { return isNoneOf(values); }
 
         private ConditionalProductBuilder apply(Collection<?> values, boolean negate) {
@@ -404,7 +480,12 @@ public final class ConditionalProductBuilder implements Builder<Object> {
                 if (!pairwise) break;
                 if (groupValues != null) combinedTriggers.or(groupValues);
             }
-            if (pairwise) return withRule(singleTriggerDimension, combinedTriggers, targetDim, allowed);
+            if (pairwise) {
+                // An empty trigger set can never match, so this rule is a true no-op. Avoid
+                // creating a graph edge for it (which could otherwise affect loop-size limits).
+                if (combinedTriggers.isEmpty()) return ConditionalProductBuilder.this;
+                return withRule(singleTriggerDimension, combinedTriggers, targetDim, allowed);
+            }
             return new ConditionalProductBuilder(
                     model.withMultiRule(new MultiTriggerRule(groups, targetDim, allowed)), originals);
         }
@@ -414,11 +495,11 @@ public final class ConditionalProductBuilder implements Builder<Object> {
      * Returns all valid tuples using a traversal that makes no encounter-order guarantee and
      * prioritizes efficient execution over lexicographic ordering.
      *
-     * <p>Unlike {@link #lexOrder()}, this API does not guarantee lexicographic order. Its traversal
-     * strategy is free to choose an efficient order of exploration. The returned spliterator can
-     * partition work when the caller uses a parallel stream, but parallel execution is neither
-     * required nor guaranteed; ordinary sequential iteration is also supported. The method itself
-     * does not select or start parallel execution.</p>
+     * <p>Unlike {@link #lexOrder()}, this API does not guarantee lexicographic order. Without interpreted
+     * Lambda guards, its compiled traversal may partition work when the caller uses a parallel stream;
+     * parallel execution is neither required nor guaranteed. If a rule exceeded the probe limit and was
+     * retained with {@link ProbeLimitFallback#INTERPRETED}, traversal instead uses a sequential full-width
+     * odometer and does not provide parallel partitioning or prefix pruning.</p>
      *
      * <p>The traversal is not randomized: use {@link #choice(int, Random)} or
      * {@link #sample(int, Random)} when random selection is required. The returned generator is
@@ -428,7 +509,19 @@ public final class ConditionalProductBuilder implements Builder<Object> {
      * @return a re-iterable generator of all valid tuples, with no encounter-order guarantee
      */
     public StreamableIterable<Object> anyOrder() {
-        return ConditionalProductGenerators.anyOrder(model);
+        return model.guards.isEmpty()
+                ? ConditionalProductGenerators.anyOrder(model)
+                : ConditionalProductGenerators.interpretedFallback(model);
+    }
+
+    /** Rejects operations requiring exact counts when interpreted guards are present. */
+    private void requireNoGuards(String operation) {
+        if (!model.guards.isEmpty()) {
+            throw new UnsupportedOperationException(operation + "() is not supported once a lambda rule has "
+                    + "fallen back to ProbeLimitFallback.INTERPRETED: that rule is not compiled into the "
+                    + "counting plan, so there is no exact count to decode a rank or size from. "
+                    + "anyOrder(), lexOrder(...) and isEmpty() remain supported.");
+        }
     }
 
     /**
@@ -612,7 +705,9 @@ public final class ConditionalProductBuilder implements Builder<Object> {
         if (strategy == LexOrderStrategy.ADAPTIVE) {
             throw new IllegalArgumentException("ADAPTIVE requires an estimated traversal limit; use lexOrder(strategy, estimatedLimit)");
         }
-        return ConditionalProductGenerators.lexOrder(model, strategy);
+        return model.guards.isEmpty()
+                ? ConditionalProductGenerators.lexOrder(model, strategy)
+                : ConditionalProductGenerators.interpretedFallback(model);
     }
 
     /**
@@ -641,8 +736,10 @@ public final class ConditionalProductBuilder implements Builder<Object> {
         if (estimatedLimit < 0) {
             throw new IllegalArgumentException("estimatedLimit must be non-negative");
         }
-        return ConditionalProductGenerators.lexOrder(
-                model, model.multiRules.isEmpty() ? LexOrderStrategy.PRUNED_BITSET : LexOrderStrategy.DP);
+        return model.guards.isEmpty()
+                ? ConditionalProductGenerators.lexOrder(
+                        model, model.multiRules.isEmpty() ? LexOrderStrategy.PRUNED_BITSET : LexOrderStrategy.DP)
+                : ConditionalProductGenerators.interpretedFallback(model);
     }
 
     /**
@@ -664,6 +761,7 @@ public final class ConditionalProductBuilder implements Builder<Object> {
      */
     @Override
     public StreamableIterable<Object> byRanks(Iterable<BigInteger> ranks) {
+        requireNoGuards("byRanks");
         Util.validateByRanksParams(ranks);
         return ConditionalProductGenerators.rankBased(model, ranks);
     }
@@ -675,6 +773,9 @@ public final class ConditionalProductBuilder implements Builder<Object> {
     @Override
     public StreamableIterable<Object> choice(int sampleSize, Random random) {
         BigIntegerChoice ranks = new BigIntegerChoice(count(), sampleSize, random); // validates the arguments
+        if (sampleSize == 0) {
+            return ConditionalProductGenerators.rankBased(model, ranks);
+        }
         ConstraintPlan p = model.plan();
         if (p.counts().mostTuplesValid()) {
             return ConditionalProductGenerators.rejectionChoice(model, sampleSize, random);
@@ -700,12 +801,15 @@ public final class ConditionalProductBuilder implements Builder<Object> {
      */
     @Override
     public BigInteger count() {
+        requireNoGuards("count");
         return model.plan().counts().total;
     }
 
     @Override
     public boolean isEmpty() {
-        return model.plan().isEmpty();
+        return model.guards.isEmpty()
+                ? model.plan().isEmpty()
+                : !anyOrder().iterator().hasNext();
     }
 
     @Override
@@ -743,10 +847,14 @@ public final class ConditionalProductBuilder implements Builder<Object> {
     }
 
     /**
-     * Compiles an arbitrary joint predicate over {@code scopeDims} into one or more multi-trigger rules.
-     * The predicate is evaluated
-     * once per combination of the scope's dimensions, here, during compilation; it is never called again
-     * during generation, counting, or emptiness checks.
+     * Adds an arbitrary joint predicate over {@code scopeDims}.
+     * If its probe count is within {@link ConstraintGraph#MAX_LOOP_COMBINATIONS}, the predicate is evaluated
+     * once per combination of the scope's dimensions while the rule is compiled; it is not called again
+     * during generation, counting, or emptiness checks. If the probe count exceeds the limit, the default
+     * {@link ProbeLimitFallback#INTERPRETED} policy retains the predicate for lazy evaluation during traversal.
+     * In interpreted mode, the predicate may be called multiple times, and its invocation count and timing
+     * are not guaranteed. Exact counting and rank-based operations are unavailable while an interpreted
+     * rule is present.
      *
      * <h2>How this is compiled</h2>
      * <p>The last dimension in {@code scopeDims} is treated as the rule's target; the remaining dimensions
@@ -782,12 +890,25 @@ public final class ConditionalProductBuilder implements Builder<Object> {
      *                  must be deterministic and side-effect-free
      * @return a new builder with the compiled rule(s) added
      * @throws IllegalArgumentException if the scope has fewer than two dimensions or contains a duplicate
-     *                                  dimension, or the antecedent-combinations-times-target-values count
-     *                                  that would need to be probed exceeds
-     *                                  {@link ConstraintGraph#MAX_LOOP_COMBINATIONS}
+     *                                  dimension, or if the probe count exceeds
+     *                                  {@link ConstraintGraph#MAX_LOOP_COMBINATIONS} and the explicit
+     *                                  fallback policy is {@link ProbeLimitFallback#THROW}. The default
+     *                                  policy is {@link ProbeLimitFallback#INTERPRETED}.
      */
     ConditionalProductBuilder withLambdaRule(int[] scopeDims, Predicate<Object[]> predicate) {
+        return withLambdaRule(scopeDims, predicate, ProbeLimitFallback.INTERPRETED);
+    }
+
+    /**
+     * As {@link #withLambdaRule(int[], Predicate)}, with a caller-selected probe-limit policy.
+     *
+     * @param fallback action to take when the probe count exceeds the compilation limit
+     * @return a builder with the rule compiled or retained as an interpreted guard
+     */
+    ConditionalProductBuilder withLambdaRule(
+            int[] scopeDims, Predicate<Object[]> predicate, ProbeLimitFallback fallback) {
         Objects.requireNonNull(predicate, "predicate must not be null");
+        Objects.requireNonNull(fallback, "fallback must not be null");
         Objects.requireNonNull(scopeDims, "scopeDims must not be null");
         if (scopeDims.length < 2) {
             throw new IllegalArgumentException("A lambda rule must depend on at least two dimensions "
@@ -838,22 +959,18 @@ public final class ConditionalProductBuilder implements Builder<Object> {
             totalProbes = antecedentCombos * targetSize;
         }
         if (totalProbes > ConstraintGraph.MAX_LOOP_COMBINATIONS) {
+            if (fallback == ProbeLimitFallback.INTERPRETED) {
+                return new ConditionalProductBuilder(
+                        model.withGuard(new GuardRule(scopeDims, predicate)), originals);
+            }
             BigInteger probes = BigInteger.ONE;
             for (int dim : scopeDims) probes = probes.multiply(BigInteger.valueOf(model.dimensions.get(dim).size()));
             throw new IllegalArgumentException("Compiling this lambda rule would need to probe the predicate "
                     + probes + " times (antecedent combinations times target values), but the limit is "
                     + ConstraintGraph.MAX_LOOP_COMBINATIONS + ". A predicate over all dimensions is compiled "
                     + "over the whole product; use when(dim1, dim2, ...).matches(predicate) to cover only the "
-                    + "dimensions it depends on, or reduce the sizes of the dimensions it covers.");
-        }
-
-        // Nothing to compile when either side is empty. An empty antecedent dimension means there is no
-        // antecedent combination to pick a value from (the enumeration loop below would call get(0) on an
-        // empty list); an empty target dimension means no tuple can satisfy any rule that names it. In
-        // either case the product itself has count 0, and returning without adding a rule is both correct
-        // and avoids both the exception and the pointless probe loop.
-        if (antecedentCombos == 0 || targetSize == 0) {
-            return this;
+                    + "dimensions it depends on, reduce the sizes of the dimensions it covers, or use "
+                    + "ProbeLimitFallback.INTERPRETED to continue without exact count() or rank-based operations.");
         }
 
         Map<BitSet, List<int[]>> combosByAllowedTargets = new LinkedHashMap<>();

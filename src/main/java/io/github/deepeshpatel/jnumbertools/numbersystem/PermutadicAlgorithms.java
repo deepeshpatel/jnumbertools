@@ -46,6 +46,10 @@ import java.util.*;
  */
 public final class PermutadicAlgorithms {
 
+    /** Creates an instance of the permutadic algorithms utility. */
+    public PermutadicAlgorithms() {
+    }
+
     /**
      * Below this set size, turning digits back into a permutation with an ArrayList pool is as fast as the
      * Fenwick tree (the two are within noise from about s = 100) and has the lower constant cost.

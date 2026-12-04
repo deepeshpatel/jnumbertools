@@ -48,65 +48,56 @@ The simple-product builder also supports `byRanks(...)`, `choice(...)`, `sample(
 
 ## 2. Constrained Product
 
-Use `Product.constrained()` to start a constrained product. Each dimension is defined by a combination or subset operation.
+Use `Product.constrained()` when each product dimension contributes a **selection** of elements rather than one element. A dimension can produce fixed-size distinct combinations, fixed-size combinations with repetition, or subsets in a size range.
 
 | First-dimension method | Meaning |
 |---|---|
-| `ofDistinct(quantity, elements)` | Fixed-size combinations without repetition |
-| `ofMultiSelect(quantity, elements)` | Fixed-size combinations with repetition |
-| `ofInRange(from, to, elements)` | Subsets whose sizes are in the inclusive range |
+| `distinct(quantity, elements)` | Fixed-size combinations without repetition |
+| `multiSelect(quantity, elements)` | Fixed-size combinations with repetition |
+| `inRange(from, to, elements)` | Subsets whose sizes are in the inclusive range |
 
-Add subsequent dimensions with the corresponding `andDistinct`, `andMultiSelect` or `andInRange` methods.
+Add subsequent dimensions with `distinct`, `multiSelect` or `inRange`.
 
-### 2.1 Constrained product in lexicographical order
+### 2.1 Typed constrained-product results
+
+One dimension produces a `List<A>`. Two through five dimensions produce a `Tuple2` through `Tuple5`, with one selected list in each component. This preserves the boundary between dimensions even when `inRange` produces selections of different lengths. Six or more dimensions use the untyped builder and its flattened list result.
 
 ```java
-// All combinations of:
-// - any 1 pizza base
-// - any 2 distinct cheeses
-// - any 2 sauces (repetition allowed)
-// - any toppings in the inclusive range 1 to 5
-var pizzaBase = List.of("Small", "Medium", "Large");
-var cheeses = List.of("Ricotta", "Mozzarella", "Cheddar");
-var sauces = List.of("Tomato Ketchup", "White Sauce", "Green Chutney");
-var toppings = List.of("Tomato", "Capsicum", "Onion", "Corn", "Mushroom");
+var colors = List.of("Red", "Blue", "Green");
+var sizes = List.of(10, 20, 30);
 
 Product.constrained()
-    .ofDistinct(1, pizzaBase)
-    .andDistinct(2, cheeses)
-    .andMultiSelect(2, sauces)
-    .andInRange(1, 5, toppings)
+    .distinct(2, colors)
+    .multiSelect(3, sizes)
     .lexOrder()
-    .forEach(System.out::println);
+    .forEach(result -> {
+        List<String> selectedColors = result.first();
+        List<Integer> selectedSizes = result.second();
+        System.out.println(selectedColors + " / " + selectedSizes);
+    });
 ```
 
-### 2.2 Every M-th constrained product in lexicographical order
+### 2.2 Subset ranges preserve their own dimension
 
 ```java
-// Every 10^18th lexicographical product, starting at rank zero.
-var smallAlphabets = IntStream.rangeClosed('a', 'z')
-    .mapToObj(c -> (char) c).toList();
-var capitalAlphabets = IntStream.rangeClosed('A', 'Z')
-    .mapToObj(c -> (char) c).toList();
-var symbols = List.of('~', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')');
-var numbers = IntStream.range(0, 20).boxed().toList();
-
 Product.constrained()
-    .ofDistinct(10, smallAlphabets)
-    .andDistinct(12, capitalAlphabets)
-    .andMultiSelect(3, symbols)
-    .andInRange(10, 20, numbers)
-    .lexOrderMth(
-        BigInteger.valueOf(1_000_000_000_000_000_000L),
-        BigInteger.ZERO)
-    .forEach(System.out::println);
+    .inRange(0, 2, colors)
+    .distinct(1, sizes)
+    .lexOrder()
+    .forEach(result -> {
+        // result.first() may contain zero, one or two colors.
+        // result.second() always contains one selected size.
+        System.out.println(result.first() + " / " + result.second());
+    });
 ```
+
+The typed builder supports `lexOrder()`, `lexOrderMth(m, start)`, `byRanks(...)`, `choice(...)`, `sample(...)`, `count()` and `isEmpty()`. After five dimensions, adding another dimension returns the untyped builder.
 
 A shared `Calculator` can be supplied through `Product.constrained(calculator)` when combinatorial caches should be reused across constrained-product factories.
 
 ## 3. Pre-Compiled Conditional Product
 
-Use `Product.conditional(dimensions...)` to create a product whose valid tuples are determined by conditions. Conditions are compiled before traversal, allowing invalid branches to be pruned without first generating complete tuples.
+Use `Product.conditional(dimensions...)` to create a product whose valid tuples are determined by conditions. Pairwise rules and Lambda predicates within the compilation probe limit are compiled before traversal, allowing invalid branches to be pruned without first generating complete tuples. When a Lambda predicate exceeds the probe limit, the default interpreted fallback evaluates it lazily during traversal instead.
 
 ### 3.1 Pairwise precompiled conditional product
 
@@ -139,7 +130,7 @@ Product.conditional(operatingSystems, browsers, networks)
     .forEach(System.out::println);
 ```
 
-Scoped predicates can also be declared with `.when(dimensions...).matches(predicate)` when the predicate depends only on selected dimensions. Lambda predicates are compiled into constraints, subject to the documented probe limit; this is not an unbounded general-purpose constraint solver.
+Scoped predicates can also be declared with `.when(dimensions...).matches(predicate)` when the predicate depends only on selected dimensions. Lambda predicates within the documented probe limit are compiled into constraints; an over-limit predicate uses the default interpreted fallback unless `ProbeLimitFallback.THROW` is selected. This is not an unbounded general-purpose constraint solver.
 
 For example, each rule below receives only the values from its named dimensions:
 
@@ -170,7 +161,7 @@ Product.conditional(os, browser, network, database, region)
     .forEach(System.out::println);
 ```
 
-The Lambda Engine supports lexicographical traversal, every-M-th traversal, rank-based access, counting and random selection. Its `anyOrder()` operation does not guarantee lexicographical order.
+The Lambda Engine supports these operations while all rules are compiled. If any rule falls back to interpreted evaluation, `lexOrder()`, `anyOrder()` and `isEmpty()` remain available, but `count()`, `byRanks(...)`, `lexOrderMth(...)`, `choice(...)` and `sample(...)` are unsupported because the interpreted rule is not part of the exact counting plan. Interpreted traversal is sequential and uses a full-width odometer; it checks compiled constraints before evaluating interpreted guards, but it does not retain prefix-pruning or parallel partitioning. Its `anyOrder()` operation does not promise lexicographical order (even though the current odometer visits candidates in that order).
 
 ### 3.3 Compilation limits and a hybrid pattern for conditions that do not decompose
 
@@ -182,7 +173,7 @@ A Lambda rule is compiled by treating the last dimension in its scope as the tar
 
 `antecedent combinations × target values`
 
-The total number of predicate probes is capped at 1,000,000. A rule that would exceed this limit is rejected during builder construction, with the required probe count reported in the exception message.
+The total number of predicate probes is capped at 1,000,000. By default, a rule that would exceed this limit is retained as an interpreted guard instead of being compiled. The predicate is then evaluated lazily for candidate tuples during traversal. This avoids rejecting the rule, but it changes the available operations and traversal strategy as described below. Call the predicate overload with `ProbeLimitFallback.THROW` to restore fail-fast behavior and reject an over-limit rule during builder construction.
 
 For example:
 
@@ -231,26 +222,29 @@ This decomposition only works for conditions that are conjunctive (AND) across i
 
 Splitting an OR into separate rules is incorrect, not just inefficient: the builder combines separately registered rules by intersection, so two rules meant to express an OR would silently produce the AND of both conditions instead. A condition like this must be evaluated jointly, and if it spans enough dimensions at large enough sizes, it can exceed the probe limit with no equivalent pairwise rewrite.
 
-#### Hybrid approach for non-decomposable conditions
+#### Interpreted fallback for non-decomposable conditions
 
-When the non-decomposable part exceeds the Lambda probe limit, and an exact `count()`, `byRanks(...)` or `lexOrder()` traversal over the fully filtered result is not required, apply that part as a plain stream filter on top of `anyOrder()`. The builder can still prune whatever part of the condition is compilable.
+When a Lambda rule exceeds the probe limit, the default `ProbeLimitFallback.INTERPRETED` policy retains it as a guard. The predicate is evaluated against each candidate tuple that survives the compiled constraints. Multiple interpreted guards are combined with AND, just like compiled rules.
 
 ```java
-Product.conditional(os, browser, network, database, region)
-    // Compile whatever decomposes cleanly, so the builder still prunes these branches.
-    .when(os).is("Linux")
-    .then(database).isOneOf(databaseAccepted)
-    .anyOrder()
-    .stream()
-    // Apply the non-decomposable OR condition directly, tuple by tuple.
-    .filter(tuple -> browserAccepted.contains(tuple.get(1))
-            || networkAccepted.contains(tuple.get(2)))
-    .forEach(System.out::println);
+var product = Product.conditional(os, browser, network, database, region)
+    .when(os).is("Linux").then(database).isOneOf(databaseAccepted)
+    .withLambda()
+    .when(values -> browserAccepted.contains(values[1])
+            || networkAccepted.contains(values[2]));
+
+product.lexOrder().forEach(System.out::println);
 ```
 
-This never triggers Lambda compilation for the OR condition, so the Lambda probe limit does not apply to it. The cost is visiting every tuple that survives the compiled constraints, just as a manually pruned stream would have to do.
+The interpreted fallback has important trade-offs:
 
-The trade-off is that `count()`, `byRanks(...)` and exact-position `lexOrder()` access no longer reflect the tuples filtered out by the plain `.filter()` operation. Use this pattern only when `anyOrder()` traversal is sufficient and an exact count or rank over the fully filtered result is not required.
+- It does not reject the over-limit rule. Use `ProbeLimitFallback.THROW` explicitly when fail-fast behavior is required.
+- The rule is not compiled into the exact counting plan. Therefore `count()`, `byRanks(...)`, `lexOrderMth(...)`, `choice(...)` and `sample(...)` throw `UnsupportedOperationException` when an interpreted guard is present.
+- `lexOrder()`, `anyOrder()` and `isEmpty()` remain supported. `isEmpty()` stops as soon as it finds a valid tuple.
+- Traversal checks compiled constraints first, then evaluates interpreted guards. It uses a sequential full-width odometer, so it does not preserve the compiled engine's prefix-pruning or parallel partitioning.
+- Predicates must be deterministic and side-effect-free. In interpreted mode, invocation count and timing are not guaranteed.
+
+The fallback is a correctness-oriented way to produce results when compilation would be too expensive; it is not a performance guarantee. For workloads where interpreted traversal is too costly, reduce the scope or dimension sizes, decompose conjunctive rules into independent pairwise rules, or select `THROW` and apply a separately designed streaming strategy.
 
 ## 4. Conditional Product vs. Pruned Stream Filtering
 

@@ -75,6 +75,8 @@ public final class DerangementsBuilder {
      * Constructs a {@code DerangementsBuilder} with the supplied
      * {@link Calculator}. Reuse a single {@code Calculator} across the
      * different facade entry points to share memoization.
+     *
+     * @param calculator calculator to use for combinatorial counts
      */
     public DerangementsBuilder(Calculator calculator) {
         this.calculator = calculator;

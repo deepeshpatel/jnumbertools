@@ -5,6 +5,13 @@ All notable changes to JNumberTools are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Added a default interpreted fallback for Lambda rules that exceed the 1,000,000 predicate-probe compilation limit. Interpreted traversal and `isEmpty()` remain available, while exact count/rank-based operations are unsupported; callers can select `ProbeLimitFallback.THROW` for fail-fast behavior.
+- Added regression coverage for an over-limit scoped Lambda predicate using the default interpreted fallback.
+
+### Documentation
+- Updated product guidance, validation notes, Javadocs and LLM reference files to describe the interpreted fallback, its traversal limitations, and typed versus array-based Lambda entry points.
+
 ## [5.0.0] - Released 2026-11-28
 
 ### Breaking changes

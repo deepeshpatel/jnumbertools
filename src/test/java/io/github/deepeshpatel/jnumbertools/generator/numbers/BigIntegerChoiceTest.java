@@ -50,9 +50,15 @@ class BigIntegerChoiceTest {
     }
 
     @Test
+    void zeroChoiceIsAnEmptyIterableEvenForAnEmptyDomain() {
+        assertFalse(new BigIntegerChoice(BigInteger.ZERO, 0, new Random(1)).iterator().hasNext());
+    }
+
+    @Test
     void rejectsInvalidArguments() {
         assertThrows(IllegalArgumentException.class, () -> new BigIntegerChoice(BigInteger.ZERO, 1, new Random()));
-        assertThrows(IllegalArgumentException.class, () -> new BigIntegerChoice(BigInteger.TEN, 0, new Random()));
+        assertThrows(IllegalArgumentException.class, () -> new BigIntegerChoice(BigInteger.TEN, -1, new Random()));
         assertThrows(NullPointerException.class, () -> new BigIntegerChoice(BigInteger.TEN, 1, null));
+        assertThrows(NullPointerException.class, () -> new BigIntegerChoice(BigInteger.ZERO, 0, null));
     }
 }

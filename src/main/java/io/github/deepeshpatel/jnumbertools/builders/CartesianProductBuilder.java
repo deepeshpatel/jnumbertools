@@ -55,16 +55,16 @@ import java.util.List;
  * // - 2 sauces (with repetition allowed) from [Tomato, White, Green]
  * // - 1 to 5 toppings from [tomato, capsicum, onion, paneer, corn]
  *
- * Product.constrained().ofDistinct(1, "Small", "Medium", "Large")
- *   .andDistinct(2, "Ricotta", "Mozzarella", "Cheddar")
- *   .andMultiSelect(2, "Tomato", "White", "Green")
- *   .andInRange(1, 5, "tomato", "capsicum", "onion", "paneer", "corn")
+ * Product.constrained().distinct(1, "Small", "Medium", "Large")
+ *   .distinct(2, "Ricotta", "Mozzarella", "Cheddar")
+ *   .multiSelect(2, "Tomato", "White", "Green")
+ *   .inRange(1, 5, "tomato", "capsicum", "onion", "paneer", "corn")
  *   .lexOrder()
  *   .forEach(System.out::println);
  *
  * // Get specific rank in constrained product space
- * Product.constrained().ofDistinct(1, "A", "B")
- *   .andDistinct(1, "X", "Y", "Z")
+ * Product.constrained().distinct(1, "A", "B")
+ *   .distinct(1, "X", "Y", "Z")
  *   .byRanks(List.of(BigInteger.valueOf(3)))
  *   .forEach(System.out::println);
  * </pre>
@@ -99,15 +99,9 @@ public final class CartesianProductBuilder {
     }
 
     /**
-     * Creates a builder for simple Cartesian products over a set of elements.
-     * <p>
-     * Generates the product Aⁿ, where A is the input set and n is the number of repetitions
-     * specified by subsequent {@code and()} calls. Each tuple contains one element from
-     * each dimension, preserving the order of dimensions.
-     * </p>
-     * <p>
-     * Example: simpleProductOf([A, B]).and([1, 2]) generates A×B = {[A,1], [A,2], [B,1], [B,2]}
-     * </p>
+     * Creates a builder for a simple Cartesian product over one dimension.
+     * For multiple dimensions, use the overload that accepts all dimensions in one call.
+     * Each tuple contains one element from each dimension, preserving the supplied order.
      *
      * <p>
      * Every dimension is copied, so later changes to the caller's list have no effect. An empty list is
@@ -115,7 +109,7 @@ public final class CartesianProductBuilder {
      * </p>
      *
      * @param elements the list of elements forming the first set (must not be null or contain null)
-     * @return a SimpleProductBuilder for configuring additional dimensions
+     * @return a SimpleProductBuilder for the supplied dimension
      * @throws NullPointerException if {@code elements} is null or contains a null element
      */
     public SimpleProductBuilder simpleProductOf(List<?> elements) {
@@ -144,17 +138,19 @@ public final class CartesianProductBuilder {
     }
 
     /**
-     * Creates a builder for a Cartesian product whose dimensions are linked by pairwise rules,
-     * such as {@code when(browser).is("Safari").then(os).isOneOf("macOS")}.
+     * Creates a builder for a conditional Cartesian product over one dimension, with pairwise rules
+     * available when additional dimensions were supplied through the multi-dimension overload.
+     * For a multi-dimensional product, supply every dimension in that overload, such as
+     * {@code conditionalProductOf(first, second, third)}.
      * <p>
-     * Add further dimensions with {@code and(list)}. Rules refer to dimensions by the same list
-     * instances passed to this builder. More complex joint predicates can be expressed through
-     * {@link ConditionalProductBuilder#withLambda()} or its typed overloads.
-     * See {@link ConditionalProductBuilder} for rule semantics and constraint-size limits.
+     * All dimensions must be supplied through the multi-dimension overload. Rules refer to dimensions
+     * by the same list instances passed to this builder. More complex joint predicates can be expressed
+     * through {@link ConditionalProductBuilder#withLambda()} or its typed overloads.
+     * See {@link ConditionalProductBuilder} for rule semantics and implementation constraints.
      * </p>
      *
-     * @param elements the first dimension; copied. An empty list is allowed and makes the product empty.
-     * @return a ConditionalProductBuilder for adding dimensions and pairwise rules
+     * @param elements the sole dimension; copied. An empty list is allowed and makes the product empty.
+     * @return a ConditionalProductBuilder for adding pairwise rules
      * @throws NullPointerException if {@code elements} is null or contains a null element
      */
     public ConditionalProductBuilder conditionalProductOf(List<?> elements) {
@@ -165,9 +161,8 @@ public final class CartesianProductBuilder {
     /**
      * Creates a builder for a conditional Cartesian product with two or more dimensions.
      * <p>
-     * This is a convenience overload equivalent to calling {@link #conditionalProductOf(List)}
-     * with the first dimension and then adding each remaining dimension through
-     * {@link ConditionalProductBuilder#and(List)}. The dimensions retain the supplied order.
+     * This is a convenience overload equivalent to creating a {@link ConditionalProductBuilder}
+     * with all supplied dimensions. The dimensions retain the supplied order.
      * </p>
      *
      * @param first the first dimension
@@ -185,7 +180,7 @@ public final class CartesianProductBuilder {
      * Creates a builder for constrained Cartesian products with a specified tuple length.
      * <p>
      * Generates the product A₁ × A₂ × ... × Aₖ where each dimension can be constrained using
-     * methods like {@code andDistinct()}, {@code andMultiSelect()}, or {@code andInRange()}.
+     * methods like {@code distinct()}, {@code multiSelect()}, or {@code inRange()}.
      * The first dimension consists of combinations of size {@code quantity} from the input set.
      * </p>
      * <p>
@@ -207,8 +202,8 @@ public final class CartesianProductBuilder {
      * Creates a builder for constrained Cartesian products with distinct combinations in the first dimension.
      * <p>
      * The first dimension consists of distinct combinations of size {@code quantity} from the input set.
-     * Subsequent dimensions can be configured using {@code andDistinct()}, {@code andMultiSelect()}, 
-     * or {@code andInRange()} methods.
+     * Subsequent dimensions can be configured using {@code distinct()}, {@code multiSelect()},
+     * or {@code inRange()} methods.
      * </p>
      *
      * @param quantity the size of distinct combinations for the first dimension (must be ≥ 0)
@@ -225,8 +220,8 @@ public final class CartesianProductBuilder {
      * Creates a builder for constrained Cartesian products with multi-select combinations in the first dimension.
      * <p>
      * The first dimension consists of combinations with repetition allowed of size {@code quantity} 
-     * from the input set. Subsequent dimensions can be configured using {@code andDistinct()}, 
-     * {@code andMultiSelect()}, or {@code andInRange()} methods.
+     * from the input set. Subsequent dimensions can be configured using {@code distinct()},
+     * {@code multiSelect()}, or {@code inRange()} methods.
      * </p>
      *
      * @param quantity the size of multi-select combinations for the first dimension (must be ≥ 0)
@@ -243,8 +238,8 @@ public final class CartesianProductBuilder {
      * Creates a builder for constrained Cartesian products with subset range in the first dimension.
      * <p>
      * The first dimension consists of all subsets of the input set with sizes between {@code from} 
-     * and {@code to} (inclusive). Subsequent dimensions can be configured using {@code andDistinct()}, 
-     * {@code andMultiSelect()}, or {@code andInRange()} methods.
+     * and {@code to} (inclusive). Subsequent dimensions can be configured using {@code distinct()},
+     * {@code multiSelect()}, or {@code inRange()} methods.
      * </p>
      *
      * @param from     the minimum subset size (inclusive, must be ≥ 0)

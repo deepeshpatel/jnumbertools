@@ -42,14 +42,31 @@ public final class InvolutadicIncrementStateMachine {
     // Persistent consumed state to avoid O(n) prefix replay
     private final boolean[] consumed;
 
+    /**
+     * Creates an increment machine at rank zero.
+     * @param n number of elements; must be at least one
+     * @param calculator calculator used for involution counts
+     */
     public InvolutadicIncrementStateMachine(int n, Calculator calculator) {
         this(n, BigInteger.ZERO, calculator);
     }
 
+    /**
+     * Creates an increment machine at the specified rank.
+     * @param n number of elements; must be at least one
+     * @param rank zero-based rank
+     * @param calculator calculator used for involution counts
+     */
     public InvolutadicIncrementStateMachine(int n, long rank, Calculator calculator) {
         this(n, BigInteger.valueOf(rank), calculator);
     }
 
+    /**
+     * Creates an increment machine at the specified rank.
+     * @param n number of elements; must be at least one
+     * @param rank zero-based rank
+     * @param calculator calculator used for involution counts
+     */
     public InvolutadicIncrementStateMachine(int n, BigInteger rank, Calculator calculator) {
         if (n < 1) throw new IllegalArgumentException("n must be >= 1, got " + n);
         Objects.requireNonNull(rank,       "rank");
@@ -66,14 +83,26 @@ public final class InvolutadicIncrementStateMachine {
         rebuildFromDigits();
     }
 
+    /**
+     * Returns the live array containing the current involution.
+     * @return current involution array
+     */
     public int[] involution() {
         return involution;
     }
 
+    /**
+     * Returns a copy of the current involutadic digits.
+     * @return independent copy of the current digits
+     */
     public int[] getDigits() {
         return Arrays.copyOf(digits, n);
     }
 
+    /**
+     * Advances to the next involution in lexicographic order.
+     * @return {@code true} if advanced; {@code false} if already at the final involution
+     */
     public boolean increment() {
         int pivot = findPivot();
         if (pivot == -1) return false;
@@ -84,6 +113,10 @@ public final class InvolutadicIncrementStateMachine {
         return true;
     }
 
+    /**
+     * Advances to the next involution and reports the carry length.
+     * @return number of active digit positions in the carry, or zero if no successor exists
+     */
     public int incrementAndGetCarryLength() {
         int pivot = findPivot();
         if (pivot == -1) return 0;

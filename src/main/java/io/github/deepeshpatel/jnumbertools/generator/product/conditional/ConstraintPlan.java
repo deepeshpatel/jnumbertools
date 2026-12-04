@@ -8,7 +8,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -35,7 +34,7 @@ import java.util.Map;
 final class ConstraintPlan {
     final int[][] members;         // members[node]: dimensions of the node, ascending
     final int[] size;              // number of values of the node
-    final int[][][] values;        // values[node][a][pos]: value of members[node][pos]; null for a single dimension
+    final int[][] values;          // values[node]: flattened assignments; null for a single dimension
     final int[][] children;
     final BitSet[][] fromParent;   // fromParent[c][a]: values of c allowed when c's parent has value a
     final int[] minSub;            // lowest dimension index in the subtree
@@ -106,35 +105,76 @@ final class ConstraintPlan {
         }
 
         size = new int[m];
-        values = new int[m][][];
+        values = new int[m][];
         for (int x = 0; x < m; x++) {
             if (members[x].length == 1) {
                 size[x] = dims.get(members[x][0]).size();
             } else {
-                values[x] = enumerate(members[x], dims, relations, multiRules);
-                size[x] = values[x].length;
+                int[][] assignments = enumerate(members[x], dims, relations, multiRules);
+                size[x] = assignments.length;
+                int width = members[x].length;
+                int[] flat = new int[Math.multiplyExact(assignments.length, width)];
+                for (int a = 0; a < assignments.length; a++) {
+                    System.arraycopy(assignments[a], 0, flat, a * width, width);
+                }
+                values[x] = flat;
             }
         }
 
-        // Rules between two different nodes. Several rules may join the same two nodes when a multi-trigger rule
-        // rule has split a loop into two nodes; all of them then restrict the pair together.
-        List<Map<Integer, List<Link>>> adjacency = new ArrayList<>(m);
-        for (int x = 0; x < m; x++) adjacency.add(new LinkedHashMap<>());
+        // Store each directed node pair once, with all of its Link objects in one contiguous range.
+        // Sorting by (source, target) replaces the nested maps/lists without changing the forest topology.
+        int externalRelations = 0;
         for (Map.Entry<Long, Relation> e : relations.entrySet()) {
             int u = (int) (e.getKey() >>> 32);
             int v = (int) (long) e.getKey();
-            if (nodeOfDim[u] == nodeOfDim[v]) continue;
-            adjacency.get(nodeOfDim[u]).computeIfAbsent(nodeOfDim[v], k -> new ArrayList<>())
-                    .add(new Link(u, v, e.getValue().uToV()));
-            adjacency.get(nodeOfDim[v]).computeIfAbsent(nodeOfDim[u], k -> new ArrayList<>())
-                    .add(new Link(v, u, e.getValue().vToU()));
+            if (nodeOfDim[u] != nodeOfDim[v]) externalRelations++;
         }
+        int directedLinkCount = Math.multiplyExact(externalRelations, 2);
+        long[] edgeKeys = new long[directedLinkCount];
+        Link[] links = new Link[directedLinkCount];
+        int edgePos = 0;
+        for (Map.Entry<Long, Relation> e : relations.entrySet()) {
+            int u = (int) (e.getKey() >>> 32);
+            int v = (int) (long) e.getKey();
+            int source = nodeOfDim[u];
+            int target = nodeOfDim[v];
+            if (source == target) continue;
+            edgeKeys[edgePos] = ((long) source << 32) | (target & 0xffff_ffffL);
+            links[edgePos++] = new Link(u, v, e.getValue().uToV());
+            edgeKeys[edgePos] = ((long) target << 32) | (source & 0xffff_ffffL);
+            links[edgePos++] = new Link(v, u, e.getValue().vToU());
+        }
+        sortEdges(edgeKeys, links, 0, edgeKeys.length - 1);
+
+        int edgeCount = 0;
+        int[] adjacencyOffsets = new int[m + 1];
+        for (int i = 0; i < edgeKeys.length;) {
+            int source = (int) (edgeKeys[i] >>> 32);
+            adjacencyOffsets[source + 1]++;
+            edgeCount++;
+            long key = edgeKeys[i];
+            do {
+                i++;
+            } while (i < edgeKeys.length && edgeKeys[i] == key);
+        }
+        for (int x = 1; x <= m; x++) adjacencyOffsets[x] += adjacencyOffsets[x - 1];
+
+        int[] adjacencyNodes = new int[edgeCount];
+        int[] linkOffsets = new int[edgeCount + 1];
+        for (int edge = 0, i = 0; edge < edgeCount; edge++) {
+            long key = edgeKeys[i];
+            adjacencyNodes[edge] = (int) key;
+            linkOffsets[edge] = i;
+            do {
+                i++;
+            } while (i < edgeKeys.length && edgeKeys[i] == key);
+        }
+        linkOffsets[edgeCount] = links.length;
 
         fromParent = new BitSet[m][];
         children = new int[m][];
         int[] childCount = new int[m];
-        // Upper bound: distinct neighbours of each node. Trim afterwards.
-        for (int x = 0; x < m; x++) children[x] = new int[adjacency.get(x).size()];
+        for (int x = 0; x < m; x++) children[x] = new int[adjacencyOffsets[x + 1] - adjacencyOffsets[x]];
         boolean[] visited = new boolean[m];
         int[] rootList = new int[m];
         int rootCount = 0;
@@ -149,17 +189,18 @@ final class ConstraintPlan {
             while (!queue.isEmpty()) {
                 int x = queue.poll();
                 order[orderCount++] = x;
-                for (Map.Entry<Integer, List<Link>> edge : adjacency.get(x).entrySet()) {
-                    int other = edge.getKey();
+                for (int edge = adjacencyOffsets[x]; edge < adjacencyOffsets[x + 1]; edge++) {
+                    int other = adjacencyNodes[edge];
                     if (visited[other]) continue;
                     visited[other] = true;
-                    fromParent[other] = rowsBetween(x, other, edge.getValue());
+                    fromParent[other] = rowsBetween(x, other, links, linkOffsets[edge], linkOffsets[edge + 1]);
                     children[x][childCount[x]++] = other;
                     queue.add(other);
                 }
             }
         }
-        // Trim over-allocated children. Only nodes with fewer children than neighbours reallocate.
+        // Adjacency contains the parent as well as children for every non-root node. Trim that
+        // one extra neighbour so children contains only actual descendants, as the traversal expects.
         for (int x = 0; x < m; x++) {
             if (childCount[x] < children[x].length) {
                 children[x] = Arrays.copyOf(children[x], childCount[x]);
@@ -308,21 +349,23 @@ final class ConstraintPlan {
         }
         int fixed = 0;
         while (fixed < mem.length && mem[fixed] < k) fixed++;
-        int[][] list = values[c];
-        int lo = lowerBound(list, mem, fixed, val, false);
-        int hi = lowerBound(list, mem, fixed, val, true);
+        int[] flat = values[c];
+        int width = mem.length;
+        int lo = lowerBound(flat, width, mem, fixed, val, false);
+        int hi = lowerBound(flat, width, mem, fixed, val, true);
         return ((long) lo << 32) | hi;
     }
 
     /** First index whose fixed-prefix is >= the target prefix (or > it when {@code strict}). */
-    private static int lowerBound(int[][] list, int[] mem, int fixed, int[] val, boolean strict) {
+    private static int lowerBound(int[] flat, int width, int[] mem, int fixed, int[] val, boolean strict) {
         int lo = 0;
-        int hi = list.length;
+        int hi = flat.length / width;
         while (lo < hi) {
             int mid = (lo + hi) >>> 1;
+            int offset = mid * width;
             int cmp = 0;
             for (int pos = 0; pos < fixed && cmp == 0; pos++) {
-                cmp = Integer.compare(list[mid][pos], val[mem[pos]]);
+                cmp = Integer.compare(flat[offset + pos], val[mem[pos]]);
             }
             if (cmp < 0 || (strict && cmp == 0)) lo = mid + 1; else hi = mid;
         }
@@ -402,16 +445,16 @@ final class ConstraintPlan {
      * ahead of time without duplicating the choice of which node is {@code parent}, so it is measured here instead,
      * as rows are actually built, and bounded by {@link ConstraintGraph#MAX_PAIR_CELLS}.
      */
-    private BitSet[] rowsBetween(int parent, int child, List<Link> links) {
-        if (links.size() == 1 && values[parent] == null && values[child] == null) {
-            return links.get(0).rowsByParentValue;                 // single dimensions: use the rows as they are
+    private BitSet[] rowsBetween(int parent, int child, Link[] links, int linkStart, int linkEnd) {
+        int count = linkEnd - linkStart;
+        if (count == 1 && values[parent] == null && values[child] == null) {
+            return links[linkStart].rowsByParentValue;             // single dimensions: use the rows as they are
         }
-        int count = links.size();
         int[] parentPos = new int[count];
         int[] childPos = new int[count];
         for (int i = 0; i < count; i++) {
-            parentPos[i] = position(members[parent], links.get(i).parentDim);
-            childPos[i] = position(members[child], links.get(i).childDim);
+            parentPos[i] = position(members[parent], links[linkStart + i].parentDim);
+            childPos[i] = position(members[child], links[linkStart + i].childDim);
         }
         java.util.Map<ValuesKey, BitSet> known = new java.util.HashMap<>();
         BitSet[] rows = new BitSet[size[parent]];
@@ -419,7 +462,7 @@ final class ConstraintPlan {
         for (int a = 0; a < size[parent]; a++) {
             int[] parentValues = new int[count];
             for (int i = 0; i < count; i++) {
-                parentValues[i] = values[parent] == null ? a : values[parent][a][parentPos[i]];
+                parentValues[i] = values[parent] == null ? a : values[parent][a * members[parent].length + parentPos[i]];
             }
             ValuesKey key = new ValuesKey(parentValues);
             BitSet row = known.get(key);
@@ -433,8 +476,8 @@ final class ConstraintPlan {
                 for (int b = 0; b < size[child]; b++) {
                     boolean allowed = true;
                     for (int i = 0; i < count && allowed; i++) {
-                        int childValue = values[child] == null ? b : values[child][b][childPos[i]];
-                        allowed = links.get(i).rowsByParentValue[parentValues[i]].get(childValue);
+                        int childValue = values[child] == null ? b : values[child][b * members[child].length + childPos[i]];
+                        allowed = links[linkStart + i].rowsByParentValue[parentValues[i]].get(childValue);
                     }
                     if (allowed) row.set(b);
                 }
@@ -443,6 +486,29 @@ final class ConstraintPlan {
             rows[a] = row;
         }
         return rows;
+    }
+
+    private static void sortEdges(long[] keys, Link[] links, int low, int high) {
+        if (low >= high) return;
+        int left = low;
+        int right = high;
+        long pivot = keys[(low + high) >>> 1];
+        while (left <= right) {
+            while (keys[left] < pivot) left++;
+            while (keys[right] > pivot) right--;
+            if (left <= right) {
+                long key = keys[left];
+                keys[left] = keys[right];
+                keys[right] = key;
+                Link link = links[left];
+                links[left] = links[right];
+                links[right] = link;
+                left++;
+                right--;
+            }
+        }
+        if (low < right) sortEdges(keys, links, low, right);
+        if (left < high) sortEdges(keys, links, left, high);
     }
 
     private static int position(int[] dimsOfNode, int dim) {

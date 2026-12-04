@@ -27,6 +27,9 @@ public final class BinomialCoefficientMap {
 
     private final ConcurrentHashMap<Integer, BinomialCoefficientRow> rows = new ConcurrentHashMap<>();
 
+    /** Creates an empty, thread-safe binomial-coefficient cache. */
+    public BinomialCoefficientMap() { }
+
     /**
      * Returns the requested coefficient, computing and caching it when absent.
      *

@@ -39,6 +39,10 @@ public interface MultisetBuilder<T> {
 
     /**
      * Convenience overload for {@link #lexOrderMth(BigInteger, BigInteger)} using long values.
+     *
+     * @param m positive interval between emitted ranks
+     * @param start zero-based rank of the first emitted result
+     * @return results at ranks {@code start}, {@code start + m}, and so on
      */
     default Iterable<Map<T, Integer>> lexOrderMth(long m, long start) {
         return lexOrderMth(BigInteger.valueOf(m), BigInteger.valueOf(start));

@@ -94,7 +94,7 @@ public final class MainSimpleProductSpeedBenchmark {
          * Build the JNumberTools product once.
          * Builder construction is outside the timed sections.
          */
-        var builder = Product.simple(a,b,c,d);
+        var builder = Product.simple(new List<?>[]{a,b,c,d});
 
         /*
          * Obtain a fresh stream for every traversal.

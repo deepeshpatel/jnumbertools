@@ -193,18 +193,38 @@ Values are matched with equality. A dimension is referred to by the list it was 
 | **Error case** | **Condition** | **Throws** | | |
 | | null dimension, null value, null values collection, or null element in a dimension | null-input error | | | |
 | | a rule value that is not a value of the named dimension | invalid-argument error | | | |
-| | a rule with an empty list of values | invalid-argument error | | | at least one value is required |
 | | a rule whose two sides are the same dimension | invalid-argument error | | | a rule needs two different dimensions |
-| | a list that is not a dimension of the product, or the same list instance used for more than one dimension | invalid-argument error | | | the dimension would be ambiguous |
-| | two dimensions have more value pairs than the implementation limit (Java: 50,000,000) | invalid-argument error | | | implementation limit |
-| | rules link dimensions in a loop whose sizes multiply beyond the implementation limit (Java: 1,000,000) | invalid-argument error | | | implementation limit |
 
 **Note**: Rules are evaluated on pairs of dimensions, never on whole tuples. A rule cannot express a
-condition on three or more dimensions at once, or a condition on the sum of values, and an arbitrary
-predicate cannot be counted without evaluating every tuple, so none of these is supported.
-Builders are immutable; `and(...)` and the rule steps return new builders, and the builder snapshots
-its dimensions like every other builder (General rule 8). `choice` and `sample` on an empty product
-signal an invalid-argument error, as for the simple product.
+condition on three or more dimensions at once, or a condition on the sum of values. Empty trigger-value
+sets are allowed and never activate the rule. Empty allowed-value sets are allowed and prohibit every
+target value whenever the trigger matches. Builders are immutable; applying a rule never mutates a
+previously created builder. An empty trigger is a no-op and may return the original builder.
+All dimensions are supplied when the product is created; the builder snapshots them like every other
+builder (General rule 8).
+
+## JAVA API POLICIES AND IMPLEMENTATION LIMITS
+
+The following are properties of the Java API or its current implementation, not mathematical
+properties of Cartesian products:
+
+- Conditional-product dimensions are identified by the original list instances supplied at creation.
+  Reusing the same list instance for more than one dimension is rejected because a rule reference
+  would be ambiguous; an unrelated list instance is rejected as an unknown dimension.
+- The Java pairwise conditional-product compiler currently limits the number of value pairs in a
+  two-dimension relation to 50,000,000.
+- The Java Lambda conditional-product compiler limits compilation to 1,000,000 predicate probes
+  per rule. A unary predicate on a one-dimension product is evaluated directly and is not subject
+  to that limit.
+- When a multi-dimension Lambda rule exceeds the probe limit, the default
+  `ProbeLimitFallback.INTERPRETED` policy retains it for lazy evaluation during traversal rather
+  than rejecting it. With an interpreted guard, traversal and `isEmpty()` remain available, but
+  exact count/rank operations (`count()`, `byRanks(...)`, `lexOrderMth(...)`, `choice(...)`
+  and `sample(...)`) are unsupported. Interpreted traversal is sequential and does not retain
+  prefix-pruning. Java callers can request `ProbeLimitFallback.THROW` to reject an over-limit rule.
+
+These limits protect the current implementation's memory and compilation costs. They are not
+combinatorial invariants and may change between releases.
 
 ## GENERAL RULES
 
@@ -213,7 +233,7 @@ signal an invalid-argument error, as for the simple product.
 2. Empty list (∅) is allowed and follows the rules above.
 3. Negative counts, ranges, frequencies, or invalid parameters throw **invalid-argument error**.
 4. Zero frequency in multiset means element is not available (treated as absent).
-5. For zero selection (r=0, k=0, quantity=0): always count = 1, returns single empty result ([[]], [{}]).
+5. For zero selection (r=0, k=0, quantity=0): always count = 1, returns the single empty result ([[]], [{}]). This is distinct from requesting zero outputs with `sample(0)` or `choice(0)`, which returns an empty generator.
 6. For positive selection with empty input: always count = 0, empty iterator ([]).
 7. **Null elements are not supported.** A list that a builder copies (rule 8) is checked for
    `null` elements *during that copy*, so the check costs no extra pass and the error is raised
@@ -241,10 +261,12 @@ the builder call unless noted otherwise.
 | `byRanks(ranks)` | any user-supplied `ranks` sequence | Consumed **lazily**, one rank at a time. It may be infinite or single-use, so it is never scanned up front: the only up-front check is for null. The caller may stop iterating at any point |
 | `byRanks(ranks)` | individual rank `< 0` or `≥ count` | invalid-argument error, **raised lazily during iteration** when that rank is reached |
 | `byRanks(ranks)` | domain whose only element is the empty list (`count = 1`: n = 0, r/k/width = 0, empty multiset) | Every rank must be `0`; yields one `[]` **per rank supplied** (the rank source is never ignored) |
-| `sample(s, random)` | `s ≤ 0` | invalid-argument error |
-| `sample(s, random)` | `s > count` (including `count = 0`) | invalid-argument error (sampling is **without replacement**) |
-| `choice(s, random)` | `s ≤ 0` | invalid-argument error |
-| `choice(s, random)` | `count = 0` | invalid-argument error (nothing can be drawn from an empty domain) |
+| `sample(s, random)` | `s < 0` | invalid-argument error |
+| `sample(s, random)` | `s = 0` | Accepted; returns an empty generator, including when `count = 0` |
+| `sample(s, random)` | `s > count` | invalid-argument error (sampling is **without replacement**) |
+| `choice(s, random)` | `s < 0` | invalid-argument error |
+| `choice(s, random)` | `s = 0` | Accepted; returns an empty generator, including when `count = 0` |
+| `choice(s, random)` | `count = 0` and `s > 0` | invalid-argument error (nothing can be drawn from an empty domain) |
 | `choice(s, random)` | `count > 0` and `s > count` | Accepted (sampling is **with replacement**, duplicates allowed) |
 | `choice(s, random)` | `count = 1` and the only element is the empty list | Yields `s` empty results |
 | `sample` / `choice` | random source is null | error (null input) |
@@ -252,8 +274,8 @@ the builder call unless noted otherwise.
 | `isEmpty()` | — | `true` **if and only if** `count() == 0` (the builder yields no results at all). A builder whose only result is the empty list (`[[]]`) is **not** empty. |
 
 **Randomness**: `choice` and `sample` draw uniformly from the whole range `[0, count)`, however
-large `count` is, including counts beyond 64-bit range. For a given seed the sequence is
-reproducible.
+large `count` is, including counts beyond 64-bit range. For a given seed, the sequence is reproducible
+for the same implementation and version; cross-version sequence identity is not guaranteed.
 
 ## RANK / UNRANK HELPERS
 
@@ -271,7 +293,7 @@ conversion (for example a rank that cannot be encoded) remain where the conversi
 | any `unrank` | rank `< 0` | invalid-argument error |
 | any `unrank` | rank `≥` number of arrangements (e.g. `size!`, `ⁿPₖ`, `!n`) | invalid-argument error |
 | any `unrank` | size / n / k negative | invalid-argument error |
-| any `rank` | array is not a valid arrangement (duplicate value, or value outside `[0, n)`) | invalid-argument error |
+| a `rank` operation | the supplied arrangement is invalid for that specific ranking domain | invalid-argument error |
 | any `rank` / `unrank` | null array / null rank | null-input error |
 
 **Round trip**: for every valid input, `rank(unrank(r)) == r` and `unrank(rank(p)) == p`.
@@ -299,7 +321,7 @@ The six simple Cartesian product issues previously listed here are resolved:
 | Snapshot caller-owned dimensions | Each dimension is copied before being stored; `and()` returns a new builder. | `SimpleProductValidationRulesTest.builderSnapshotsItsInput`; `andDoesNotChangeTheBuilderItWasCalledOn` |
 | Immutable tuples from every generator | `lexOrder()` delegates to `SimpleProduct`, and rank-based generation wraps each tuple as an unmodifiable list. | `SimpleProductValidationRulesTest.resultsAreImmutable` |
 | Re-iterable generators | `lexOrder()`, `lexOrderMth()`, and `byRanks()` create fresh iterators for each traversal. | `SimpleProductValidationRulesTest.generatorsAreReIterable` |
-| Reject `choice()` on an empty domain | `BigIntegerChoice` validation rejects a non-positive domain count. | `SimpleProductValidationRulesTest.choiceFromAnEmptyProductIsRejected` |
+| Reject positive-size `choice()` on an empty domain; accept `choice(0)` | `BigIntegerChoice` rejects a positive request when the domain count is zero and accepts a zero-size request. | `SimpleProductValidationRulesTest.positiveChoiceFromAnEmptyProductIsRejected` |
 
 The conditional Cartesian product builder (unreleased) is specified by the section above and is
 verified by `ConditionalProductBuilderTest`: the worked example (`twoRulesOnTheSameTrigger`,
@@ -313,6 +335,7 @@ order, ranking and sampling against a brute-force filter on 400 random rule sets
 
 ### Remaining discrepancies
 
-None. The current Java implementation matches the behavioral contract in `ValidationRules.md` for
-all shared validation cases. The contract is language-agnostic about concrete exception types
-(see header): signaling *any* error for null input or invalid arguments satisfies the rule.
+The zero-size `sample(0)` and `choice(0)` behavior and empty conditional-rule value sets are now
+covered by the implementation and regression tests. Concrete Java exception classes remain
+implementation details: signaling *any* error for null input or invalid arguments satisfies the
+language-agnostic contract (see header).

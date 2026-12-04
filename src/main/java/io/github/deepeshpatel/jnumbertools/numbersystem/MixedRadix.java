@@ -31,6 +31,10 @@ package io.github.deepeshpatel.jnumbertools.numbersystem;
  * @see <a href="https://en.wikipedia.org/wiki/Mixed_radix">Wikipedia: Mixed Radix</a>
  */
 public final class MixedRadix {
+
+    /** Creates a mixed-radix converter. */
+    public MixedRadix() {
+    }
     /**
      * Converts a decimal number to its representation in a mixed radix number system.
      * <p>

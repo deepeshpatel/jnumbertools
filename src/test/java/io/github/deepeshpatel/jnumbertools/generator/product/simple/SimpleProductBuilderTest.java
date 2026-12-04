@@ -18,26 +18,16 @@ class SimpleProductBuilderTest {
     private final List<Integer> setB = List.of(1, 2, 3);
 
     @Test
-    void and() {
-        var builder = Product.simple(setA);
-
-        // Test adding dimension
-        var builderWithB = builder.and(setB);
-        assertNotSame(builder, builderWithB);
-        assertEquals(BigInteger.valueOf(6), builderWithB.count());
-
-        // Test null input
-        var exp = assertThrows(NullPointerException.class, ()-> builder.and((List<?>) null));
-        assertTrue(exp.getMessage().startsWith(errMsgNullInput));
-
-        // Test empty list - A × ∅ = ∅, so count should be 0
-        var builderWithEmpty = builder.and(Collections.emptyList());
-        assertEquals(BigInteger.ZERO, builderWithEmpty.count());  // Changed from ONE to ZERO
+    void allDimensionsAreSuppliedAtConstruction() {
+        var builder = Product.simple(new List<?>[]{setA, setB});
+        assertEquals(BigInteger.valueOf(6), builder.count());
+        assertThrows(NullPointerException.class, () -> Product.simple(new List<?>[]{setA, (List<?>) null}));
+        assertEquals(BigInteger.ZERO, Product.simple(new List<?>[]{setA, Collections.emptyList()}).count());
     }
 
     @Test
     void lexOrder() {
-        var builder = Product.simple(setA);
+        var builder = Product.simple(new List<?>[]{setA});
 
         // Test returns generator (not null)
         assertNotNull(builder.lexOrder());
@@ -50,7 +40,7 @@ class SimpleProductBuilderTest {
 
     @Test
     void lexOrderMth() {
-        var builder = Product.simple(setA).and(setB);
+        var builder = Product.simple(new List<?>[]{setA, setB});
 
         // Test returns generator for valid params
         assertNotNull(builder.lexOrderMth(2, 1));
@@ -66,7 +56,7 @@ class SimpleProductBuilderTest {
 
     @Test
     void byRanks() {
-        var builder = Product.simple(setA).and(setB);
+        var builder = Product.simple(new List<?>[]{setA, setB});
 
         // Test returns generator for valid ranks
         var ranks = List.of(BigInteger.ZERO, BigInteger.ONE);
@@ -75,7 +65,7 @@ class SimpleProductBuilderTest {
 
     @Test
     void choice() {
-        var builder = Product.simple(setA).and(setB);
+        var builder = Product.simple(new List<?>[]{setA, setB});
 
         // Test returns generator for valid sample size
         assertNotNull(builder.choice(5, TestBase.random));
@@ -83,13 +73,13 @@ class SimpleProductBuilderTest {
         // Test negative sample size throws
         assertThrows(IllegalArgumentException.class, () -> builder.choice(-1, TestBase.random));
 
-        // Test zero sample size? (check your implementation)
-        assertThrows(IllegalArgumentException.class, () -> builder.choice(0, TestBase.random));
+        // Zero sample size is valid and yields no results.
+        assertTrue(builder.choice(0, TestBase.random).stream().toList().isEmpty());
     }
 
     @Test
     void sample() {
-        var builder = Product.simple(setA).and(setB);
+        var builder = Product.simple(new List<?>[]{setA, setB});
 
         // Test returns generator for valid sample size
         assertNotNull(builder.sample(4, TestBase.random));
@@ -104,16 +94,15 @@ class SimpleProductBuilderTest {
 
     @Test
     void count() {
-        var builder = Product.simple(setA).and(setB);
+        var builder = Product.simple(new List<?>[]{setA, setB});
         assertEquals(BigInteger.valueOf(6), builder.count());
 
         // A × ∅ = ∅, so count should be 0
-        var builderWithEmpty = Product.simple(setA)
-                .and(Collections.emptyList());
+        var builderWithEmpty = Product.simple(new List<?>[]{setA, Collections.emptyList()});
         assertEquals(BigInteger.ZERO, builderWithEmpty.count());  // Changed from ONE to ZERO
 
         // ValidationRules.md: ANY dimension that is empty makes the product empty, a single one included
-        var emptyBuilder = Product.simple(Collections.emptyList());
+        var emptyBuilder = Product.simple(new List<?>[]{Collections.emptyList()});
         assertEquals(BigInteger.ZERO, emptyBuilder.count());
         assertTrue(emptyBuilder.isEmpty());
     }

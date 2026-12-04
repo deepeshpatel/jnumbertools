@@ -176,6 +176,10 @@ public final class DerangadicIncrementStateMachine {
         return carry > 0;
     }
 
+    /**
+     * Returns the active length of the current derangadic encoding.
+     * @return active encoding length
+     */
     public int actualN() {
         return state.actualN;
     }

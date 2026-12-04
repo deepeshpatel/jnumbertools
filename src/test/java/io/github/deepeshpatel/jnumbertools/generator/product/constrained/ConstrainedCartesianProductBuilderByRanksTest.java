@@ -26,12 +26,12 @@ public class ConstrainedCartesianProductBuilderByRanksTest {
 
         @Test
         void assertCount() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese)
-                    .andInRange(1, 3, toppings);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese)
+                    .inRange(1, 3, toppings);
 
             for (int m = 1; m <= 3; m++) {
-                long mthCount  = product.lexOrderMth(m, 0).stream().count();
+                long mthCount  = product.toUntyped().lexOrderMth(m, 0).stream().count();
                 long expected  = (long) Math.ceil(product.count().doubleValue() / m);
                 assertEquals(expected, mthCount);
             }
@@ -40,37 +40,37 @@ public class ConstrainedCartesianProductBuilderByRanksTest {
         @Test
         void assertCountAndContentForSpecialCase() {
             // Case 1: Single dimension with empty list and quantity 0 -> count=1, mth should return [[]]
-            var singleEmptyZero = Product.constrained().ofDistinct(0, Collections.emptyList());
-            var result1 = singleEmptyZero.lexOrderMth(1, 0).stream().toList();
+            var singleEmptyZero = Product.constrained().distinct(0, Collections.emptyList());
+            var result1 = singleEmptyZero.toUntyped().lexOrderMth(1, 0).stream().toList();
             assertEquals(1, result1.size());
             assertEquals(List.of(), result1.get(0));
 
             // Case 2: Single dimension with empty list and quantity > 0 -> count=0, mth should return []
-            var singleEmptyPositive = Product.constrained().ofDistinct(2, Collections.emptyList());
-            assertTrue(singleEmptyPositive.lexOrderMth(1, 0).stream().toList().isEmpty());
+            var singleEmptyPositive = Product.constrained().distinct(2, Collections.emptyList());
+            assertTrue(singleEmptyPositive.toUntyped().lexOrderMth(1, 0).stream().toList().isEmpty());
 
             // Case 3: Multiple dimensions with any empty -> count=0, mth should return []
-            var multiWithEmpty = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, Collections.emptyList());
-            assertTrue(multiWithEmpty.lexOrderMth(1, 0).stream().toList().isEmpty());
+            var multiWithEmpty = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, Collections.emptyList());
+            assertTrue(multiWithEmpty.toUntyped().lexOrderMth(1, 0).stream().toList().isEmpty());
 
             // Case 4: Multiple dimensions with all count=1 -> count=1, mth should return [[]]
-            var allOnes = Product.constrained().ofDistinct(0, Collections.emptyList())
-                    .andDistinct(0, Collections.emptyList());
-            var result4 = allOnes.lexOrderMth(1, 0).stream().toList();
+            var allOnes = Product.constrained().distinct(0, Collections.emptyList())
+                    .distinct(0, Collections.emptyList());
+            var result4 = allOnes.toUntyped().lexOrderMth(1, 0).stream().toList();
             assertEquals(1, result4.size());
             assertEquals(List.of(), result4.get(0));
         }
 
         @Test
         void shouldGenerateMultipleMthValues() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
             int start = 2;
             int m     = 3;
-            var all   = product.lexOrder().stream().toList();
-            var mth   = product.lexOrderMth(m, start).stream().toList();
+            var all   = product.toUntyped().lexOrder().stream().toList();
+            var mth   = product.toUntyped().lexOrderMth(m, start).stream().toList();
 
             int expectedSize = (int) Math.ceil((all.size() - start) / (double) m);
             assertEquals(expectedSize, mth.size());
@@ -81,14 +81,14 @@ public class ConstrainedCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldGenerateCorrectMthValue() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese)
-                    .andInRange(1, 3, toppings);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese)
+                    .inRange(1, 3, toppings);
 
             int start = 10;
             int m     = 5;
-            var all   = product.lexOrder().stream().toList();
-            var mth   = product.lexOrderMth(m, start).stream().toList();
+            var all   = product.toUntyped().lexOrder().stream().toList();
+            var mth   = product.toUntyped().lexOrderMth(m, start).stream().toList();
 
             int expectedSize = (int) Math.ceil((all.size() - start) / (double) m);
             assertEquals(expectedSize, mth.size());
@@ -102,15 +102,15 @@ public class ConstrainedCartesianProductBuilderByRanksTest {
             // Cross-check: every mth element from lexOrderMth must equal the
             // corresponding index in lexOrder. This is the key regression guard
             // for rank decomposition bugs in the constrained path.
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese)
-                    .andInRange(1, 3, toppings);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese)
+                    .inRange(1, 3, toppings);
 
-            var all = product.lexOrder().stream().toList();
+            var all = product.toUntyped().lexOrder().stream().toList();
 
             for (int m = 1; m <= 5; m++) {
                 int start        = 2;
-                var mth          = product.lexOrderMth(m, start).stream().toList();
+                var mth          = product.toUntyped().lexOrderMth(m, start).stream().toList();
                 int expectedSize = (int) Math.ceil((all.size() - start) / (double) m);
                 assertEquals(expectedSize, mth.size(),
                         "Wrong size at m=" + m);
@@ -123,23 +123,23 @@ public class ConstrainedCartesianProductBuilderByRanksTest {
 
         @Test
         void testFailFastForLexOrderMth() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
             // m <= 0
             assertThrows(IllegalArgumentException.class, () ->
-                    product.lexOrderMth(0, 1));
+                    product.toUntyped().lexOrderMth(0, 1));
             assertThrows(IllegalArgumentException.class, () ->
-                    product.lexOrderMth(-1, 1));
+                    product.toUntyped().lexOrderMth(-1, 1));
 
             // start < 0
             assertThrows(IllegalArgumentException.class, () ->
-                    product.lexOrderMth(1, -1));
+                    product.toUntyped().lexOrderMth(1, -1));
 
             // start >= count
             BigInteger total = product.count();
             assertThrows(IllegalArgumentException.class, () ->
-                    product.lexOrderMth(1, total.intValue() + 1));
+                    product.toUntyped().lexOrderMth(1, total.intValue() + 1));
         }
 
         @Test
@@ -148,9 +148,9 @@ public class ConstrainedCartesianProductBuilderByRanksTest {
             var largeAlphabets = IntStream.rangeClosed('A', 'Z').mapToObj(c -> (char) c).toList();
             var numbers = IntStream.rangeClosed(0, 20).boxed().toList();
 
-            var product = Product.constrained().ofDistinct(13, smallAlphabets)
-                    .andDistinct(13, largeAlphabets)
-                    .andInRange(0, 21, numbers);
+            var product = Product.constrained().distinct(13, smallAlphabets)
+                    .distinct(13, largeAlphabets)
+                    .inRange(0, 21, numbers);
 
             List<List<?>> expectedRows = List.of(
                     of('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'),
@@ -167,7 +167,7 @@ public class ConstrainedCartesianProductBuilderByRanksTest {
 
             long rank = 0;
             for (var expected : expectedRows) {
-                assertEquals(expected, product.lexOrderMth(1, rank).iterator().next());
+                assertEquals(expected, product.toUntyped().lexOrderMth(1, rank).iterator().next());
                 rank += 100_000_000L;
             }
         }
@@ -178,49 +178,48 @@ public class ConstrainedCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldGenerateRandomChoiceWithReplacement() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
             int sampleSize = 5;
-            var result = product.choice(sampleSize, TestBase.random).stream().toList();
+            var result = product.toUntyped().choice(sampleSize, TestBase.random).stream().toList();
             assertEquals(sampleSize, result.size());
             // Duplicates are allowed — no uniqueness check
         }
 
         @Test
         void shouldThrowForNegativeSampleSize() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
             assertThrows(IllegalArgumentException.class, () ->
-                    product.choice(-1, TestBase.random));
+                    product.toUntyped().choice(-1, TestBase.random));
         }
 
         @Test
-        void shouldThrowForZeroSampleSize() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+        void shouldReturnEmptyForZeroSampleSize() {
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
-            assertThrows(IllegalArgumentException.class, () ->
-                    product.choice(0, TestBase.random));
+            assertTrue(product.toUntyped().choice(0, TestBase.random).stream().toList().isEmpty());
         }
 
         @Test
         void shouldRejectChoiceFromAnEmptyProduct() {
             // ValidationRules.md: choice with count = 0 is an invalid-argument error (nothing can be drawn)
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, Collections.emptyList());
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, Collections.emptyList());
 
             assertEquals(java.math.BigInteger.ZERO, product.count());
-            assertThrows(IllegalArgumentException.class, () -> product.choice(3, TestBase.random));
+            assertThrows(IllegalArgumentException.class, () -> product.toUntyped().choice(3, TestBase.random));
         }
 
         @Test
         void shouldGenerateValidElements() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
-            var result = product.choice(3, TestBase.random).stream().toList();
+            var result = product.toUntyped().choice(3, TestBase.random).stream().toList();
             assertEquals(3, result.size());
             for (var tuple : result) {
                 assertEquals(3, tuple.size()); // base + 2 cheeses
@@ -237,60 +236,59 @@ public class ConstrainedCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldGenerateRandomSampleWithoutReplacement() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
             int sampleSize = 4;
-            var result = product.sample(sampleSize, TestBase.random).stream().toList();
+            var result = product.toUntyped().sample(sampleSize, TestBase.random).stream().toList();
             assertEquals(sampleSize, result.size());
             assertEquals(sampleSize, result.stream().distinct().count());
         }
 
         @Test
         void shouldThrowForSampleSizeExceedingTotal() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
             BigInteger total = product.count();
             assertThrows(IllegalArgumentException.class, () ->
-                    product.sample(total.intValue() + 1, TestBase.random));
+                    product.toUntyped().sample(total.intValue() + 1, TestBase.random));
         }
 
         @Test
         void shouldThrowForNegativeSampleSize() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
             assertThrows(IllegalArgumentException.class, () ->
-                    product.sample(-1, TestBase.random));
+                    product.toUntyped().sample(-1, TestBase.random));
         }
 
         @Test
-        void shouldThrowForZeroSampleSize() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+        void shouldReturnEmptyForZeroSampleSize() {
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
-            assertThrows(IllegalArgumentException.class, () ->
-                    product.sample(0, TestBase.random));
+            assertTrue(product.toUntyped().sample(0, TestBase.random).stream().toList().isEmpty());
         }
 
         @Test
         void shouldThrowForEmptyProduct() {
             // count=0; sample(1) -> 1 > 0 -> IAE (rule-book: s > count throws)
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, Collections.emptyList());
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, Collections.emptyList());
 
             assertThrows(IllegalArgumentException.class, () ->
-                    product.sample(1, TestBase.random));
+                    product.toUntyped().sample(1, TestBase.random));
         }
 
         @Test
         void shouldGenerateUniqueElements() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
             int sampleSize = 5;
-            var result = product.sample(sampleSize, TestBase.random).stream().toList();
+            var result = product.toUntyped().sample(sampleSize, TestBase.random).stream().toList();
             assertEquals(sampleSize, result.size());
             assertEquals(sampleSize, result.stream().distinct().count());
             for (var tuple : result) {
@@ -312,11 +310,11 @@ public class ConstrainedCartesianProductBuilderByRanksTest {
                     .boxed()
                     .collect(Collectors.toList());
 
-            var product = Product.constrained().ofDistinct(17, elements)   // C(35,17) ≈ 4 billion
-                    .andDistinct(2, of("X", "Y", "Z"));           // C(3,2) = 3
+            var product = Product.constrained().distinct(17, elements)   // C(35,17) ≈ 4 billion
+                    .distinct(2, of("X", "Y", "Z"));           // C(3,2) = 3
 
             long start  = System.currentTimeMillis();
-            var result  = product.sample(5, TestBase.random).stream().toList();
+            var result  = product.toUntyped().sample(5, TestBase.random).stream().toList();
             long elapsed = System.currentTimeMillis() - start;
 
             assertEquals(5, result.size());
@@ -331,18 +329,18 @@ public class ConstrainedCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldGenerateSingleRank() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
-            var result = product.byRanks(List.of(BigInteger.ZERO)).stream().toList();
+            var result = product.toUntyped().byRanks(List.of(BigInteger.ZERO)).stream().toList();
             assertEquals(1, result.size());
-            assertEquals(product.lexOrder().stream().findFirst().get(), result.get(0));
+            assertEquals(product.toUntyped().lexOrder().stream().findFirst().get(), result.get(0));
         }
 
         @Test
         void shouldGenerateMultipleRanks() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
             // Total = 3 × 3 = 9, valid ranks 0-8
             var ranks = List.of(
@@ -350,8 +348,8 @@ public class ConstrainedCartesianProductBuilderByRanksTest {
                     BigInteger.valueOf(4),
                     BigInteger.valueOf(7)
             );
-            var result = product.byRanks(ranks).stream().toList();
-            var all    = product.lexOrder().stream().toList();
+            var result = product.toUntyped().byRanks(ranks).stream().toList();
+            var all    = product.toUntyped().lexOrder().stream().toList();
 
             assertEquals(3, result.size());
             assertEquals(all.get(0), result.get(0));
@@ -361,45 +359,45 @@ public class ConstrainedCartesianProductBuilderByRanksTest {
 
         @Test
         void shouldThrowForNullRanks() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase).andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase).distinct(2, cheese);
             List<BigInteger> nullList = null;
-            assertThrows(IllegalArgumentException.class, () -> product.byRanks(nullList));
+            assertThrows(IllegalArgumentException.class, () -> product.toUntyped().byRanks(nullList));
         }
 
         @Test
         void shouldThrowForNegativeRank() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
-            var result = product.byRanks(List.of(BigInteger.valueOf(-1)));
+            var result = product.toUntyped().byRanks(List.of(BigInteger.valueOf(-1)));
             assertThrows(IllegalArgumentException.class, () ->
                     result.stream().toList());
         }
 
         @Test
         void shouldThrowForOutOfBoundRank() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
             BigInteger total = product.count();
-            var result = product.byRanks(List.of(total));
+            var result = product.toUntyped().byRanks(List.of(total));
             assertThrows(IllegalArgumentException.class, () ->
                     result.stream().toList());
         }
 
         @Test
         void shouldHandleEmptyRankSequence() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
             List<BigInteger> empty = List.of();
-            var result = product.byRanks(empty).stream().toList();
+            var result = product.toUntyped().byRanks(empty).stream().toList();
             assertTrue(result.isEmpty());
         }
 
         @Test
         void shouldPreserveRankOrder() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
             // Total = 3 × 3 = 9, valid ranks 0-8
             var ranks = List.of(
@@ -407,8 +405,8 @@ public class ConstrainedCartesianProductBuilderByRanksTest {
                     BigInteger.ZERO,
                     BigInteger.valueOf(4)
             );
-            var result = product.byRanks(ranks).stream().toList();
-            var all    = product.lexOrder().stream().toList();
+            var result = product.toUntyped().byRanks(ranks).stream().toList();
+            var all    = product.toUntyped().lexOrder().stream().toList();
 
             assertEquals(3, result.size());
             assertEquals(all.get(7), result.get(0)); // rank 7 first
@@ -419,16 +417,16 @@ public class ConstrainedCartesianProductBuilderByRanksTest {
         @Test
         void byRanksShouldMatchLexOrder() {
             // Cross-check every rank against lexOrder output.
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese);
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese);
 
-            var all = product.lexOrder().stream().toList();
+            var all = product.toUntyped().lexOrder().stream().toList();
 
             List<BigInteger> allRanks = IntStream.range(0, all.size())
                     .mapToObj(BigInteger::valueOf)
                     .collect(Collectors.toList());
 
-            var byRanksResult = product.byRanks(allRanks).stream().toList();
+            var byRanksResult = product.toUntyped().byRanks(allRanks).stream().toList();
 
             assertEquals(all.size(), byRanksResult.size());
             for (int i = 0; i < all.size(); i++) {

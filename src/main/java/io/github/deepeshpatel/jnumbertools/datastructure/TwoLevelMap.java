@@ -27,6 +27,11 @@ import java.util.function.BiFunction;
  */
 public class TwoLevelMap<K1, K2, V> extends ConcurrentHashMap<K1, Map<K2, V>> {
 
+    /** Creates an empty, thread-safe two-level map. */
+    public TwoLevelMap() {
+        super();
+    }
+
     /**
      * Gets a value from the two-level map.
      *

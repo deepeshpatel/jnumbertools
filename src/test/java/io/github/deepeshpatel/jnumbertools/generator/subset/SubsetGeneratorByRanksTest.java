@@ -176,9 +176,8 @@ public class SubsetGeneratorByRanksTest {
 
         @Test
         void shouldGenerateZeroChoice() {
-            Exception exception = assertThrows(IllegalArgumentException.class,
-                    () -> Subset.of(A_B_C_D).inRange(1, 3).choice(0, TestBase.random).stream().toList());
-            assertTrue(exception.getMessage().contains("Sample size must be positive"));
+            assertEquals(List.of(), Subset.of(A_B_C_D).inRange(1, 3)
+                    .choice(0, TestBase.random).stream().toList());
         }
 
         @Test
@@ -220,9 +219,8 @@ public class SubsetGeneratorByRanksTest {
 
         @Test
         void shouldGenerateZeroSample() {
-            Exception exception = assertThrows(IllegalArgumentException.class,
-                    () -> Subset.of(A_B_C_D).inRange(1, 3).sample(0, TestBase.random).stream().toList());
-            assertTrue(exception.getMessage().contains("Sample size must be positive"));
+            assertEquals(List.of(), Subset.of(A_B_C_D).inRange(1, 3)
+                    .sample(0, TestBase.random).stream().toList());
         }
 
         @Test

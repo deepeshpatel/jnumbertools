@@ -502,6 +502,13 @@ public final class Calculator {
      * Hot-path for multiset unranking.
      * Caller MUST ensure: k >= 0, index valid, counts non-negative, suffixSum correct.
      * Caller owns the memo map lifecycle.
+     *
+     * @param k number of items still to select
+     * @param index index of the next item type to consider
+     * @param counts available multiplicities by item type
+     * @param memo caller-managed memoization map
+     * @param suffixSum suffix sums of {@code counts}, used for bounds checks
+     * @return the number of valid selections as a {@link BigInteger}
      * @see #multisetCombinationsCountStartingFromIndex(int, int, int...)
      */
     public static BigInteger multisetCombinationsCountWithMemo(
@@ -670,6 +677,9 @@ public final class Calculator {
      * big-integer operations; precomputing the table once and indexing into it is
      * O(n) and removes that dominant term. The remaining O(n) big-integer divisions
      * on the Θ(n log n)-bit rank are unavoidable.
+     *
+     * @param n maximum table index (inclusive)
+     * @return an array where index {@code i} contains the telephone number {@code T(i)}
      */
     public BigInteger[] telephoneTable(int n) {
         BigInteger[] T = new BigInteger[n + 1];

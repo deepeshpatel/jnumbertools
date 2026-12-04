@@ -46,6 +46,12 @@ public class CartesianProductByRanks<T> implements StreamableIterable<T> {
     private final BigInteger[] counts;      // per-dimension counts, taken once (builders are immutable)
     private final long[] longCounts;        // the same as longs when the whole product fits in 62 bits, else null
 
+    /**
+     * Creates a rank-based Cartesian-product generator over the supplied dimensions.
+     *
+     * @param builders dimension builders, in product order
+     * @param ranks ranks to resolve lazily
+     */
     public CartesianProductByRanks(List<Builder<T>> builders, Iterable<BigInteger> ranks) {
         this.builders = builders != null ? builders : Collections.emptyList();
         this.ranks    = ranks;
@@ -83,8 +89,19 @@ public class CartesianProductByRanks<T> implements StreamableIterable<T> {
         return new Itr();
     }
 
+    /**
+     * Returns the total number of tuples in the Cartesian product.
+     *
+     * @return the number of tuples across all dimensions
+     */
     public BigInteger count()  { return maxCount; }
-    public boolean    isEmpty(){ return isEmptyProduct; }
+
+    /**
+     * Indicates whether the Cartesian product contains no tuples.
+     *
+     * @return {@code true} if at least one dimension is empty; {@code false} otherwise
+     */
+    public boolean isEmpty(){ return isEmptyProduct; }
 
     @Override
     public String toString() {

@@ -187,10 +187,11 @@ public final class UniquePermutationBuilder<T> implements Builder<T> {
     /**
      * Generates a sample of unique permutations without replacement using custom random generator.
      *
-     * @param sampleSize the number of permutations to sample; must be positive and ≤ n!
+     * @param sampleSize the number of permutations to sample; must be non-negative and ≤ n!
      * @param random the random generator to use
      * @return a {@link UniquePermutationByRanks} instance for sampled permutations
-     * @throws IllegalArgumentException if sampleSize is invalid or random is null
+     * @throws IllegalArgumentException if sampleSize is invalid
+     * @throws NullPointerException if random is null
      */
     @Override
     public UniquePermutationByRanks<T> sample(int sampleSize, Random random) {
@@ -201,10 +202,11 @@ public final class UniquePermutationBuilder<T> implements Builder<T> {
     /**
      * Generates a sample of unique permutations with replacement using custom random generator.
      *
-     * @param sampleSize the number of permutations to sample; must be positive
+     * @param sampleSize the number of permutations to sample; must be non-negative
      * @param random the random generator to use
      * @return a {@link UniquePermutationByRanks} instance for sampled permutations
-     * @throws IllegalArgumentException if sampleSize is invalid or random is null
+     * @throws IllegalArgumentException if sampleSize is invalid
+     * @throws NullPointerException if random is null
      */
     @Override
     public UniquePermutationByRanks<T> choice(int sampleSize, Random random) {

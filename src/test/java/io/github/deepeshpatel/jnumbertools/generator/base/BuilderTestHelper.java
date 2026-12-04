@@ -95,9 +95,8 @@ public final class BuilderTestHelper {
         // Valid sample size
         assertNotNull(builder.choice(3, TestBase.random));
 
-        // sampleSize <= 0
-        assertThrows(IllegalArgumentException.class, () ->
-                builder.choice(0, TestBase.random));
+        // sampleSize = 0 is an empty generator; negative sizes are invalid.
+        assertFalse(builder.choice(0, TestBase.random).iterator().hasNext());
         assertThrows(IllegalArgumentException.class, () ->
                 builder.choice(-1, TestBase.random));
 
@@ -114,9 +113,8 @@ public final class BuilderTestHelper {
         // Valid sample size
         assertNotNull(builder.sample(3, TestBase.random));
 
-        // sampleSize <= 0
-        assertThrows(IllegalArgumentException.class, () ->
-                builder.sample(0, TestBase.random));
+        // sampleSize = 0 is an empty generator; negative sizes are invalid.
+        assertFalse(builder.sample(0, TestBase.random).iterator().hasNext());
         assertThrows(IllegalArgumentException.class, () ->
                 builder.sample(-1, TestBase.random));
 
@@ -235,7 +233,7 @@ public final class BuilderTestHelper {
     /**
      * Rules for a domain with {@code count() == 0}: isEmpty is true, nothing is generated,
      * lexOrderMth accepts any {@code start >= 0} (but still rejects m <= 0 and start < 0), an empty rank
-     * source is fine while any rank is out of range, and sample/choice cannot draw anything.
+     * source is fine while any rank is out of range, and sample(0)/choice(0) are valid empty generators, while positive sizes cannot draw anything.
      */
     public static void testEmptyDomain(Builder<?> builder) {
         assertEquals(BigInteger.ZERO, builder.count());
@@ -253,8 +251,8 @@ public final class BuilderTestHelper {
 
         assertThrows(IllegalArgumentException.class, () -> builder.sample(1, new Random(1)));
         assertThrows(IllegalArgumentException.class, () -> builder.choice(1, new Random(1)));
-        assertThrows(IllegalArgumentException.class, () -> builder.sample(0, new Random(1)));
-        assertThrows(IllegalArgumentException.class, () -> builder.choice(0, new Random(1)));
+        assertFalse(builder.sample(0, new Random(1)).iterator().hasNext());
+        assertFalse(builder.choice(0, new Random(1)).iterator().hasNext());
     }
 
     /**
@@ -278,6 +276,8 @@ public final class BuilderTestHelper {
         assertThrows(IllegalArgumentException.class,
                 () -> builder.byRanks(List.of(BigInteger.valueOf(-1))).stream().toList());
 
+        assertEquals(List.of(), builder.choice(0, new Random(1)).stream().toList());
+        assertEquals(List.of(), builder.sample(0, new Random(1)).stream().toList());
         assertEquals(List.of(List.of(), List.of(), List.of()), builder.choice(3, new Random(1)).stream().toList());
         assertEquals(List.of(List.of()), builder.sample(1, new Random(1)).stream().toList());
         assertThrows(IllegalArgumentException.class, () -> builder.sample(2, new Random(1)));

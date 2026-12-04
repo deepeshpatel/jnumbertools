@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * One test per ValidationRules.md rule that applies to the public API of the SIMPLE CARTESIAN PRODUCT
- * builder, reached only through {@code Product.simple(..).and(..)}.
+ * builder, reached through the all-dimensions {@code Product.simple(new List<?>[]{...})} factory.
  *
  * Conventions follow the already-migrated builders (see ConstrainedProductValidationRulesTest):
  *   null list / null element / null Random -> NullPointerException
@@ -50,9 +50,9 @@ class SimpleProductValidationRulesTest {
     }
 
     private static SimpleProductBuilder product(int... dimensionSizes) {
-        SimpleProductBuilder b = Product.simple(ints(dimensionSizes[0]));
-        for (int i = 1; i < dimensionSizes.length; i++) b = b.and(ints(dimensionSizes[i]));
-        return b;
+        List<List<Integer>> dimensions = new ArrayList<>();
+        for (int size : dimensionSizes) dimensions.add(ints(size));
+        return Product.simple(dimensions.toArray(new List<?>[0]));
     }
 
     private static BigInteger productOf(int... sizes) {
@@ -63,7 +63,7 @@ class SimpleProductValidationRulesTest {
 
     /** A product that is empty for sure: its second dimension is empty. */
     private static SimpleProductBuilder emptyProduct() {
-        SimpleProductBuilder p = Product.simple(AB).and(Collections.emptyList());
+        SimpleProductBuilder p = Product.simple(new List<?>[]{AB, Collections.emptyList()});
         assertEquals(BigInteger.ZERO, p.count());
         return p;
     }
@@ -71,23 +71,19 @@ class SimpleProductValidationRulesTest {
     @Test
     void nullListsAreRejected() {
         List<String> nothing = null;
-        assertThrows(NullPointerException.class, () -> Product.simple(nothing));
-        assertThrows(NullPointerException.class, () -> Product.simple(AB).and(nothing));
-        // also when the product is already empty
-        var empty = emptyProduct();
-        assertThrows(NullPointerException.class, () -> empty.and(nothing));
+        assertThrows(NullPointerException.class, () -> Product.simple(new List<?>[]{nothing}));
+        assertThrows(NullPointerException.class, () -> Product.simple(new List<?>[]{AB, nothing}));
     }
 
     /**
      * Rule 7: a null element is rejected when the builder is created, in the first dimension and in every
-     * dimension added later, also when the product is already empty.
+     * dimension supplied at construction.
      */
     @Test
     void nullElementsAreRejectedWhenBuilderIsCreated() {
         for (List<String> list : List.of(Arrays.asList(null, "B", "C"), Arrays.asList("A", null, "C"), Arrays.asList("A", "B", null))) {
-            assertThrows(NullPointerException.class, () -> Product.simple(list), "first dimension " + list);
-            assertThrows(NullPointerException.class, () -> Product.simple(AB).and(list), "added dimension " + list);
-            assertThrows(NullPointerException.class, () -> emptyProduct().and(list), "added to an empty product " + list);
+            assertThrows(NullPointerException.class, () -> Product.simple(new List<?>[]{list}), "first dimension " + list);
+            assertThrows(NullPointerException.class, () -> Product.simple(new List<?>[]{AB, list}), "added dimension " + list);
         }
     }
 
@@ -103,7 +99,7 @@ class SimpleProductValidationRulesTest {
     void builderSnapshotsItsInput() {
         List<String> letters = new ArrayList<>(List.of("A", "B"));
         List<Integer> numbers = new ArrayList<>(List.of(1, 2));
-        var builder = Product.simple(letters).and(numbers);
+        var builder = Product.simple(new List<?>[]{letters, numbers});
 
         BigInteger countBefore = builder.count();
         var lexBefore = builder.lexOrder().stream().toList();
@@ -124,13 +120,10 @@ class SimpleProductValidationRulesTest {
     }
 
     @Test
-    void andDoesNotChangeTheBuilderItWasCalledOn() {
-        var base = Product.simple(AB);
-        var extended = base.and(ONE_TWO_THREE);
-
-        assertEquals(bi(2), base.count());
-        assertEquals(bi(6), extended.count());
-        assertEquals(List.of(List.of("A"), List.of("B")), base.lexOrder().stream().toList());
+    void allDimensionsAreSuppliedWhenTheBuilderIsCreated() {
+        var builder = Product.simple(new List<?>[]{AB, ONE_TWO_THREE});
+        assertEquals(bi(6), builder.count());
+        assertEquals(6, builder.lexOrder().stream().count());
     }
 
     @Test
@@ -187,9 +180,9 @@ class SimpleProductValidationRulesTest {
     @Test
     void resultsAreImmutable() {
         var builders = List.of(
-                Product.simple(AB).and(ONE_TWO_THREE),
-                Product.simple(List.of("A", "B", "C")),            // a single dimension
-                Product.simple(List.of("A")).and(List.of(1)));      // a single tuple
+                Product.simple(new List<?>[]{AB, ONE_TWO_THREE}),
+                Product.simple(new List<?>[]{List.of("A", "B", "C")}),            // a single dimension
+                Product.simple(new List<?>[]{List.of("A"), List.of(1)}));      // a single tuple
         for (var builder : builders) {
             assertImmutable("lexOrder", builder.lexOrder().stream().limit(3).toList());
             assertImmutable("lexOrderMth", builder.lexOrderMth(1, 0).stream().limit(3).toList());
@@ -214,7 +207,7 @@ class SimpleProductValidationRulesTest {
      */
     @Test
     void generatorsAreReIterable() {
-        var builder = Product.simple(AB).and(ONE_TWO_THREE);
+        var builder = Product.simple(new List<?>[]{AB, ONE_TWO_THREE});
         var generators = new java.util.LinkedHashMap<String, Iterable<?>>();
         generators.put("lexOrder", builder.lexOrder());
         generators.put("lexOrderMth(2, 1)", builder.lexOrderMth(2, 1));
@@ -239,7 +232,7 @@ class SimpleProductValidationRulesTest {
 
     @Test
     void lexOrderMthRules() {
-        var builder = Product.simple(AB).and(ONE_TWO_THREE);     // count 6
+        var builder = Product.simple(new List<?>[]{AB, ONE_TWO_THREE});     // count 6
         var lex = drain(builder.lexOrder());
 
         assertThrows(IllegalArgumentException.class, () -> builder.lexOrderMth(BigInteger.ZERO, BigInteger.ZERO));
@@ -262,7 +255,7 @@ class SimpleProductValidationRulesTest {
     /**  byRanks lazy validation and rank consumption. */
     @Test
     void byRanksRules() {
-        var builder = Product.simple(AB).and(ONE_TWO_THREE);
+        var builder = Product.simple(new List<?>[]{AB, ONE_TWO_THREE});
         var lex = drain(builder.lexOrder());
 
         // consumed lazily: nothing is read at the call, the caller may stop whenever it likes
@@ -297,10 +290,10 @@ class SimpleProductValidationRulesTest {
 
     @Test
     void sampleRules() {
-        var builder = Product.simple(AB).and(ONE_TWO_THREE);     // count 6
+        var builder = Product.simple(new List<?>[]{AB, ONE_TWO_THREE});     // count 6
         var lex = drain(builder.lexOrder());
 
-        assertThrows(IllegalArgumentException.class, () -> builder.sample(0, new Random(1)));
+        assertTrue(builder.sample(0, new Random(1)).stream().toList().isEmpty());
         assertThrows(IllegalArgumentException.class, () -> builder.sample(-1, new Random(1)));
         assertThrows(IllegalArgumentException.class, () -> builder.sample(7, new Random(1)));       // without replacement
 
@@ -308,19 +301,19 @@ class SimpleProductValidationRulesTest {
         assertEquals(6, all.size());
         assertEquals(new HashSet<>(lex), new HashSet<>(all), "sample(count) must return every tuple exactly once");
 
-        // empty product: count is 0, so every sample size is invalid
+        // Empty product: positive samples are invalid; a zero-size request is empty.
         var empty = emptyProduct();
         assertThrows(IllegalArgumentException.class, () -> empty.sample(1, new Random(1)));
-        assertThrows(IllegalArgumentException.class, () -> empty.sample(0, new Random(1)));
+        assertTrue(empty.sample(0, new Random(1)).stream().toList().isEmpty());
     }
 
     /** choice is with replacement, so s > count is accepted. */
     @Test
     void choiceRules() {
-        var builder = Product.simple(AB).and(ONE_TWO_THREE);     // count 6
+        var builder = Product.simple(new List<?>[]{AB, ONE_TWO_THREE});     // count 6
         var members = new HashSet<>(drain(builder.lexOrder()));
 
-        assertThrows(IllegalArgumentException.class, () -> builder.choice(0, new Random(1)));
+        assertTrue(builder.choice(0, new Random(1)).stream().toList().isEmpty());
         assertThrows(IllegalArgumentException.class, () -> builder.choice(-1, new Random(1)));
 
         var drawn = drain(builder.choice(40, new Random(7)));
@@ -330,14 +323,14 @@ class SimpleProductValidationRulesTest {
     }
 
     /**
-     * Rule: choice with count = 0 is an invalid-argument error (nothing can be drawn from an empty domain).
+     * Rule: positive choice sizes on count = 0 are invalid; choice(0) returns an empty generator.
      */
     @Test
-    void choiceFromAnEmptyProductIsRejected() {
+    void positiveChoiceFromAnEmptyProductIsRejected() {
         var empty = emptyProduct();
         assertThrows(IllegalArgumentException.class, () -> empty.choice(1, new Random(1)));
         assertThrows(IllegalArgumentException.class, () -> empty.choice(5, new Random(1)));
-        assertThrows(IllegalArgumentException.class, () -> empty.choice(0, new Random(1)));
+        assertTrue(empty.choice(0, new Random(1)).stream().toList().isEmpty());
     }
 
     /**
@@ -345,14 +338,14 @@ class SimpleProductValidationRulesTest {
      */
     @Test
     void nullRandomIsANullInputError() {
-        var builder = Product.simple(AB).and(ONE_TWO_THREE);
+        var builder = Product.simple(new List<?>[]{AB, ONE_TWO_THREE});
         assertThrows(NullPointerException.class, () -> builder.choice(1, null));
         assertThrows(NullPointerException.class, () -> builder.sample(1, null));
     }
 
     @Test
     void sampleAndChoiceAreReproducibleForAGivenSeed() {
-        var builder = Product.simple(AB).and(ONE_TWO_THREE);
+        var builder = Product.simple(new List<?>[]{AB, ONE_TWO_THREE});
         assertEquals(drain(builder.sample(5, new Random(99))), drain(builder.sample(5, new Random(99))));
         assertEquals(drain(builder.choice(9, new Random(99))), drain(builder.choice(9, new Random(99))));
     }
@@ -368,8 +361,9 @@ class SimpleProductValidationRulesTest {
     @Test
     void choiceAndSampleDrawFromTheWholeRangeWhenCountExceeds64Bits() {
         List<String> abc = List.of("A", "B", "C");
-        SimpleProductBuilder builder = Product.simple(abc);
-        for (int i = 1; i < 41; i++) builder = builder.and(abc);
+        List<List<String>> dimensions = new ArrayList<>();
+        for (int i = 0; i < 41; i++) dimensions.add(abc);
+        SimpleProductBuilder builder = Product.simple(dimensions.toArray(new List<?>[0]));
         final SimpleProductBuilder product = builder;
         assertTrue(product.count().bitLength() > 64);
 
