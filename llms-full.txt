@@ -1,6 +1,6 @@
 # JNumberTools — Full API Examples
 
-JNumberTools is a Java 21+ library for combinatorics and number theory. It provides generators for permutations, derangements, combinations, subsets and three Cartesian product builder families: Simple Product, Constrained Product and Pre-Compiled Conditional Product (with Pairwise Rules and a Lambda Engine), together with ranking, unranking, number-system representations and mathematical functions.
+JNumberTools is a Java 21+ library for combinatorics and number theory. It provides generators for permutations, derangements, combinations, subsets, integer partitions and three Cartesian product builder families: Simple Product, Constrained Product and Pre-Compiled Conditional Product (with Pairwise Rules and a Lambda Engine), together with ranking, unranking, number-system representations and mathematical functions.
 
 ## Common conventions
 
@@ -23,6 +23,7 @@ import io.github.deepeshpatel.jnumbertools.entrypoint.Permutation;
 import io.github.deepeshpatel.jnumbertools.entrypoint.Combination;
 import io.github.deepeshpatel.jnumbertools.entrypoint.Derangement;
 import io.github.deepeshpatel.jnumbertools.entrypoint.Subset;
+import io.github.deepeshpatel.jnumbertools.entrypoint.Partition;
 import io.github.deepeshpatel.jnumbertools.datastructure.Calculator;
 import io.github.deepeshpatel.jnumbertools.numbersystem.Factoradic;
 import io.github.deepeshpatel.jnumbertools.numbersystem.Permutadic;
@@ -170,6 +171,140 @@ A subset generator includes the empty set `[]` (the empty set, ∅) when using `
 | Generate subsets of integers `0` through `3` having sizes 2 through 3. | `Subset.of(4).inRange(2, 3).lexOrder();` | `[0,1], [0,2], [0,3], [1,2], [1,3], [2,3], [0,1,2], ...` |
 | Generate every second subset in the size range, starting at rank 0. | `Subset.of(4).inRange(2, 3).lexOrderMth(2, 0);` | Results at ranks `0, 2, 4, ...` |
 | Generate subsets in the size range at ranks 0, 2 and 5. | `Subset.of(4).inRange(2, 3).byRanks(0, 2, 5);` | Results at those ranks. |
+
+---
+
+---
+
+# Integer Partitions
+
+An integer partition expresses a non-negative integer as a sum of positive integers. Each result is an immutable list of positive parts in non-increasing order. The default lexicographical order for the partitions of 5 is:
+
+```text
+[5]
+[4, 1]
+[3, 2]
+[3, 1, 1]
+[2, 2, 1]
+[2, 1, 1, 1]
+[1, 1, 1, 1, 1]
+```
+
+Create a builder with `Partition.of(n)`. The default order is non-increasing lexicographical order:
+
+```java
+var partitions = Partition.of(5);
+partitions.lexOrder().forEach(System.out::println);
+System.out.println(partitions.count()); // 7
+```
+
+## Ordering
+
+Select an order with `orderedBy(PartitionOrder)`, then use `generate()` to generate in that order:
+
+| `PartitionOrder` value | Definition |
+|---|---|
+| `LEXICOGRAPHICAL` | Non-increasing lexicographical order; larger leading parts come first. |
+| `REVERSE_LEXICOGRAPHICAL` | Exact reverse of the non-increasing lexicographical order. |
+| `PART_COUNT_ASCENDING` | Fewer parts first; lexicographical order within each part-count group. |
+| `PART_COUNT_DESCENDING` | More parts first; lexicographical order within each part-count group. |
+
+```java
+import io.github.deepeshpatel.jnumbertools.generator.partition.PartitionOrder;
+
+var ascendingLength = Partition.of(5)
+    .orderedBy(PartitionOrder.PART_COUNT_ASCENDING)
+    .generate();
+
+var reverseLex = Partition.of(5)
+    .orderedBy(PartitionOrder.REVERSE_LEXICOGRAPHICAL)
+    .generate();
+```
+
+`lexOrder()` always generates the original lexicographical order, regardless of the selected order. It is a convenience method equivalent to explicitly selecting `LEXICOGRAPHICAL` for generation.
+
+## Constraints
+
+Constraints can be combined on the immutable builder:
+
+| Requirement | API |
+|---|---|
+| Exactly 3 parts | `withParts(3)` |
+| At most 2 parts | `atMostParts(2)` |
+| At least 3 parts | `atLeastParts(3)` |
+| Every part is at least 2 | `minPart(2)` |
+| Every part is at most 3 | `maxPart(3)` |
+| All parts are different | `distinctParts()` |
+
+```java
+var exactlyThree = Partition.of(5).withParts(3);
+exactlyThree.lexOrder().forEach(System.out::println);
+// [3, 1, 1]
+// [2, 2, 1]
+
+var distinct = Partition.of(5).distinctParts();
+System.out.println(distinct.count()); // 3
+```
+
+## Counting
+
+Counting is independent of enumeration order. All count methods return `BigInteger` and retain the builder's other configured constraints:
+
+| API | Meaning |
+|---|---|
+| `count()` | All partitions satisfying the configured constraints. |
+| `count(partCount)` | Partitions with exactly `partCount` parts. |
+| `countAtMostParts(partCount)` | Partitions with at most `partCount` parts. |
+| `countAtLeastParts(partCount)` | Partitions with at least `partCount` parts. |
+
+```java
+var builder = Partition.of(10).minPart(2).maxPart(6);
+
+BigInteger total = builder.count();
+BigInteger exactlyThree = builder.count(3);
+BigInteger atMostThree = builder.countAtMostParts(3);
+BigInteger atLeastThree = builder.countAtLeastParts(3);
+```
+
+## Ranking and rank-based generation
+
+Ranks are zero-based. `rank(partition)` and `byRanks(ranks)` use the selected ordering. Consequently, a partition's rank can differ between orderings.
+
+- `byRanks(Iterable<BigInteger>)` generates the partitions at the supplied ranks in the supplied rank sequence.
+- `everyMth(step, start)` generates every `step`-th partition in the selected order, beginning at `start`.
+- `lexOrderMth(step, start)` always uses the original lexicographical order, regardless of the selected order.
+
+The every-Mth API follows the library convention and requires both the step and starting rank:
+
+```java
+var builder = Partition.of(10)
+    .orderedBy(PartitionOrder.PART_COUNT_ASCENDING);
+
+builder.everyMth(BigInteger.valueOf(3), BigInteger.ZERO);
+builder.lexOrderMth(BigInteger.valueOf(3), BigInteger.ZERO); // lexicographical order
+builder.byRanks(List.of(BigInteger.ZERO, BigInteger.TEN));
+```
+
+## Random selection
+
+Both random operations take the requested number of results and a `Random` instance, and use the selected ordering's rank space:
+
+```java
+var builder = Partition.of(20)
+    .orderedBy(PartitionOrder.PART_COUNT_DESCENDING);
+
+builder.choice(3, new Random()); // with replacement; duplicates are possible
+builder.sample(3, new Random()); // without replacement; results are distinct
+```
+
+## Edge cases and guarantees
+
+- `Partition.of(0)` has one partition: the empty list `[]`.
+- Negative input values are rejected.
+- Parts are positive integers and are ordered from largest to smallest.
+- Counts and ranks use `BigInteger`, including values beyond `Long.MAX_VALUE`.
+- Generators are lazy and re-iterable.
+- The selected order changes rank interpretation and generation sequence, not the total count.
 
 ---
 

@@ -15,10 +15,11 @@ JNumberTools provides lazy iterator/stream generators and mathematical utilities
 
 ## Public API packages
 
-- `io.github.deepeshpatel.jnumbertools.entrypoint`: static entry points `Permutation`, `Combination`, `Subset`, `Derangement`, `Product`, `Rank`, and `Unrank`.
+- `io.github.deepeshpatel.jnumbertools.entrypoint`: static entry points `Permutation`, `Combination`, `Subset`, `Derangement`, `Partition`, `Product`, `Rank`, and `Unrank`.
 - `io.github.deepeshpatel.jnumbertools.builders`: builder implementations returned by the entry points.
 - `io.github.deepeshpatel.jnumbertools.datastructure`: `Calculator` and supporting data structures.
 - `io.github.deepeshpatel.jnumbertools.numbersystem`: Factoradic, Permutadic and Combinadic representations; Derangadic is in `numbersystem.derangadic`.
+- `io.github.deepeshpatel.jnumbertools.generator.partition`: `PartitionOrder`, the ordering enum used by integer partition builders.
 
 Do not use the removed `JNumberTools` facade or assume that all builders expose the same terminal operations.
 
@@ -30,6 +31,7 @@ Do not use the removed `JNumberTools` facade or assume that all builders expose 
 | Unique, repetitive or multiset combinations | `Combination` | `unique(...)`, `repetitive(...)`, `multiset(...)` |
 | Power set or subsets within a size range | `Subset` | `Subset.of(...).all()` or `.inRange(from,to)` |
 | Derangements | `Derangement` | `Derangement.of(...)` |
+| Integer partitions | `Partition` | `Partition.of(n)`; constrain with `withParts(k)`, `atMostParts(k)`, `atLeastParts(k)`, `minPart(k)`, `maxPart(k)` or `distinctParts()` |
 | Simple Cartesian product | `Product.simple(List<?>...)` | One list per dimension |
 | Constrained Cartesian product | `Product.constrained()` | Add dimensions with `distinct(...)`, `multiSelect(...)` or `inRange(...)`; each dimension yields a selection: `List<A>` for one dimension and `TupleN<List<...>>` for 2–5; six or more use flattened untyped lists |
 | Pairwise conditional product | `Product.conditional(List<?>...)` | Compiled pairwise `.when(...).then(...)` rules |
@@ -54,6 +56,8 @@ import java.util.List;
 var all = Permutation.unique("A", "B", "C").lexOrder();
 var chosen = Combination.unique(2, "A", "B", "C").sample(2, new java.util.Random());
 var product = Product.simple(List.of("Linux", "Windows"), List.of("Firefox", "Safari"));
+var partitions = Partition.of(5).lexOrder();
+var threePartPartitions = Partition.of(8).withParts(3).lexOrder();
 
 BigInteger rank = Rank.permutation().unique(2, 0, 1);
 int[] decoded = Unrank.permutation().unique(rank, 3);
@@ -76,6 +80,10 @@ Derangadic d = new Derangadic(4, BigInteger.valueOf(2), calculator);
 - Typed result shapes for product builders: a one-dimensional Simple or Conditional Product yields the dimension value; two through five dimensions yield `Tuple2` through `Tuple5`; six or more dimensions use the untyped builder. A one-dimensional Constrained Product yields `List<A>`, and two through five dimensions yield `Tuple2<List<A>, ...>` through `Tuple5<List<...>, ...>`; six or more dimensions use the flattened untyped result.
 - The Constrained Product supports `lexOrder()`, `lexOrderMth(...)`, `byRanks(...)`, `choice(...)`, `sample(...)`, `count()` and `isEmpty()`. The Pre-Compiled Conditional Product supports pairwise rules and rank-based operations. Its Lambda Engine normally exposes `lexOrder()`, `anyOrder()`, `lexOrderMth(...)`, `byRanks(...)`, `choice(...)`, `sample(...)`, `count()` and `isEmpty()`. Typed whole-product predicates support up to five dimensions. Pass the dimensions explicitly to `withLambda(dim1, ...)` to retain the typed result; no-argument `withLambda()` selects the array-based predicate API for arbitrary dimensions. Scoped predicates inspect only their selected dimensions.
 - Lambda rules are compiled when their scope requires at most 1,000,000 predicate probes. Above that limit, the default `ProbeLimitFallback.INTERPRETED` retains the rule for lazy sequential evaluation during traversal. With an interpreted guard, `lexOrder()`, `anyOrder()` and `isEmpty()` work; `count()`, `byRanks(...)`, `lexOrderMth(...)`, `choice(...)` and `sample(...)` throw `UnsupportedOperationException`. The fallback uses a full-width odometer and does not retain prefix-pruning or parallel partitioning. Pass `ProbeLimitFallback.THROW` to reject over-limit rules instead.
+- Integer partitions: `Partition.of(n)` returns an immutable builder; results are immutable lists of positive parts in non-increasing order. Default `lexOrder()` is the original lexicographical order. `orderedBy(PartitionOrder)` selects `LEXICOGRAPHICAL`, `REVERSE_LEXICOGRAPHICAL`, `PART_COUNT_ASCENDING` or `PART_COUNT_DESCENDING`; call `generate()` to generate in the selected order. Part-count orders group by number of parts and use lexicographical order within each group.
+- Partition counting: `count()` counts all partitions allowed by the builder; `count(partCount)` counts exactly that many parts; `countAtMostParts(partCount)` and `countAtLeastParts(partCount)` count within those part-count bounds. All retain other builder constraints. Counts are `BigInteger` and do not depend on ordering.
+- Partition ranking and selection: `rank(partition)` and `byRanks(...)` use the selected ordering. `everyMth(step,start)` follows the selected order, while `lexOrderMth(step,start)` always uses lexicographical order. Both step and start are required. `choice(count,random)` selects with replacement; `sample(count,random)` selects without replacement. Counts and ranks are zero-based where applicable; the empty list is the single partition of zero.
+- Partition constraints: `withParts(k)` requires exactly k parts; `atMostParts(k)` and `atLeastParts(k)` bound the number of parts; `minPart(k)` and `maxPart(k)` bound each part; `distinctParts()` requires all parts to differ. Constraints can be combined.
 - The Calculator may be shared across entry points that accept it, allowing combinatorial caches to be reused.
 
 ## Cartesian Product Performance

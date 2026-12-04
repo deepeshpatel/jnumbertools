@@ -6,11 +6,16 @@ All notable changes to JNumberTools are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Added integer partition generation through `Partition.of(n)`, with non-increasing lexicographical order, exact `BigInteger` counts and ranks, rank-based generation, every-Mth generation, random choice and sampling.
+- Added partition constraints for exact/minimum/maximum part counts, minimum/maximum part values and distinct parts.
+- Added four partition enumeration orders through `orderedBy(PartitionOrder)`: lexicographical, reverse lexicographical, part-count ascending and part-count descending. `generate()`, `rank()`, `byRanks(...)`, `everyMth(step, start)`, `choice(count, random)` and `sample(count, random)` use the selected order; `lexOrder()` and `lexOrderMth(step, start)` explicitly retain lexicographical order.
+- Added partition count overloads: `count(partCount)` for exactly that number of parts, `countAtMostParts(partCount)` and `countAtLeastParts(partCount)`. These counts retain the builder's other constraints and are independent of enumeration order.
 - Added a default interpreted fallback for Lambda rules that exceed the 1,000,000 predicate-probe compilation limit. Interpreted traversal and `isEmpty()` remain available, while exact count/rank-based operations are unsupported; callers can select `ProbeLimitFallback.THROW` for fail-fast behavior.
 - Added regression coverage for an over-limit scoped Lambda predicate using the default interpreted fallback.
 
 ### Documentation
 - Updated product guidance, validation notes, Javadocs and LLM reference files to describe the interpreted fallback, its traversal limitations, and typed versus array-based Lambda entry points.
+- Added the integer partition guide and examples to the README and LLM reference files, including all supported orderings, count overloads and rank/random-selection semantics.
 
 ## [5.0.0] - Released 2026-11-28
 

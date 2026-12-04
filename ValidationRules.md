@@ -339,3 +339,34 @@ The zero-size `sample(0)` and `choice(0)` behavior and empty conditional-rule va
 covered by the implementation and regression tests. Concrete Java exception classes remain
 implementation details: signaling *any* error for null input or invalid arguments satisfies the
 language-agnostic contract (see header).
+
+
+## INTEGER PARTITIONS
+
+A partition of a non-negative integer is a non-increasing sequence of positive
+integers whose sum is the target. The empty sequence is the single partition
+of zero.
+
+| Condition | Count / Result | Interpretation |
+|---|---:|---|
+| Target = 0 with no part-count restriction excluding zero | 1 | The empty partition |
+| Target > 0 and constraints are satisfiable | Exact partition count | Partitions satisfying every configured constraint |
+| Constraints cannot be satisfied | 0 | Empty result; generation returns no partitions |
+| Parts are repeated and distinct parts are not required | Allowed | Non-increasing order is still required |
+| Distinct-parts constraint is enabled | Each part occurs at most once | Parts remain positive and non-increasing |
+
+**Error cases**
+
+| Condition | Error |
+|---|---|
+| Negative target | Invalid-argument error |
+| Negative part count bound | Invalid-argument error |
+| Non-positive minimum or maximum part | Invalid-argument error |
+| Null ordering or partition input | Null-input error |
+| Partition contains a null, non-positive, increasing, or out-of-range part | Invalid-argument error |
+| Partition sum or configured constraints do not match | Invalid-argument error |
+| Rank is negative or greater than or equal to the count | Invalid-argument error |
+
+Counts and ranks are exact arbitrary-precision integers. Implementations may use
+bounded primitive arithmetic internally, but must fall back to arbitrary-precision
+arithmetic before overflow; the public result must never wrap or lose precision.
