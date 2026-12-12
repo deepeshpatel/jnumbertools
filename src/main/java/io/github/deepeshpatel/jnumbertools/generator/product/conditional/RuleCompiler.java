@@ -104,9 +104,6 @@ final class RuleCompiler {
      */
     BitSet matching(int dim, Collection<?> values, boolean negate) {
         Objects.requireNonNull(values, "values must not be null");
-        if (values.isEmpty()) {
-            throw new IllegalArgumentException("At least one value is required");
-        }
         Map<Object, int[]> valueToPositions = indexes.of(dim);
         int size = dimensions.get(dim).size();
         BitSet result = new BitSet(size);

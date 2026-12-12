@@ -14,6 +14,7 @@ import java.util.*;
  * This class generates exactly {@code sampleSize} unique random numbers from the range [0, max) lazily in the
  * {@code next()} method. For small ranges (max ≤ Integer.MAX_VALUE), it uses a Fisher-Yates shuffle on an array for
  * efficiency. For larger ranges, it uses a retry-based approach with a set of used values.
+ * A sample size of zero is valid and produces an empty iterable, even when {@code max} is zero.
  * </p>
  *
  * @author Deepesh Patel
@@ -27,10 +28,11 @@ public class BigIntegerSample implements Iterable<BigInteger> {
     /**
      * Constructs a BigIntegerSample instance.
      *
-     * @param max        the upper bound (exclusive) of the range [0, max); must be positive
-     * @param sampleSize the number of unique random values to generate; must be positive and ≤ max
+     * @param max        the upper bound (exclusive) of the range [0, max); must be non-negative
+     * @param sampleSize the number of unique random values to generate; must be non-negative and ≤ max
      * @param random the random generator to use
-     * @throws IllegalArgumentException if max is not positive, sampleSize is not positive, or sampleSize > max
+     * @throws IllegalArgumentException if max is negative, sampleSize is negative, or sampleSize > max
+     * @throws NullPointerException if random is null
      */
     public BigIntegerSample(BigInteger max, int sampleSize, Random random) {
         parameterValidationForChoiceAndSample(max, sampleSize, random);
@@ -44,13 +46,13 @@ public class BigIntegerSample implements Iterable<BigInteger> {
     }
 
     static void parameterValidationForChoiceAndSample(BigInteger max, int sampleSize, Random random) {
-        if (max.signum() <= 0) {
+        Objects.requireNonNull(max, "max must not be null");
+        Objects.requireNonNull(random, "random must not be null");
+        if (sampleSize < 0) throw new IllegalArgumentException("Sample size must be non-negative");
+        if (max.signum() < 0) throw new IllegalArgumentException("max must be non-negative");
+        if (sampleSize > 0 && max.signum() == 0) {
             throw new IllegalArgumentException("Cannot choose or sample from an empty domain (count() is 0)");
         }
-        if (sampleSize <= 0) {
-            throw new IllegalArgumentException("Sample size must be positive");
-        }
-        if(random == null) throw new NullPointerException("Random should be not null for sampling");
     }
 
     /**

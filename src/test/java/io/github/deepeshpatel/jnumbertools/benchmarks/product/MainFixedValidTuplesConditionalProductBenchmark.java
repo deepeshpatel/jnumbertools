@@ -170,7 +170,7 @@ public class MainFixedValidTuplesConditionalProductBenchmark {
          * Every other implementation must produce the same count and
          * checksum aggregates.
          */
-        Result expected = runnables.getFirst().get();
+        Result expected = runnables.get(0).get();
         consume(expected);
 
         if (expected.count() != expectedMatches) {
@@ -357,7 +357,7 @@ public class MainFixedValidTuplesConditionalProductBenchmark {
 
     private static Supplier<Result> whenThen(Dimensions d) {
 
-        var builder = Product.conditional( d.os, d.browser, d.network, d.database, d.region)
+        var builder = Product.conditional(new List<?>[]{d.os, d.browser, d.network, d.database, d.region})
 
                 // Linux rules
                 .when(d.os).is(LINUX)
@@ -391,8 +391,8 @@ public class MainFixedValidTuplesConditionalProductBenchmark {
 
     private static Supplier<Result> buildEngineLambda(Dimensions d) {
 
-        var builder = Product.conditional(d.os, d.browser, d.network, d.database, d.region)
-                .withLambda(d.os, d.browser, d.network, d.database, d.region)
+        var builder = Product.conditional(new List<?>[]{d.os, d.browser, d.network, d.database, d.region})
+                .withLambda()
 
                 .when(d.os, d.browser).matches((os, browser) ->
                         LINUX.equals(os)

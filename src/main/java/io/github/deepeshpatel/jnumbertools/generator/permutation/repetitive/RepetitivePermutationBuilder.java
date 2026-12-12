@@ -165,10 +165,11 @@ public final class RepetitivePermutationBuilder<T> implements Builder<T> {
      * sample(2) might return [B,A] and [A,A] in random order.
      * </p>
      *
-     * @param sampleSize the number of unique permutations to generate (must be > 0 and ≤ nʳ)
+     * @param sampleSize the number of unique permutations to generate (must be ≥ 0 and ≤ nʳ)
      * @param random the random generator to use
      * @return a generator producing unique random permutations without replacement
-     * @throws IllegalArgumentException if sampleSize ≤ 0 or sampleSize > total permutations or random is null
+     * @throws IllegalArgumentException if {@code sampleSize < 0} or {@code sampleSize} exceeds the total number of permutations.
+     * @throws NullPointerException if random is null
      */
     @Override
     public RepetitivePermutationByRanks<T> sample(int sampleSize, Random random) {
@@ -179,10 +180,11 @@ public final class RepetitivePermutationBuilder<T> implements Builder<T> {
     /**
      * Generates a sample of repetitive permutations with replacement using custom random generator.
      *
-     * @param sampleSize the number of permutations to sample; must be positive
+     * @param sampleSize the number of permutations to sample; must be non-negative
      * @param random the random generator to use
      * @return a {@link RepetitivePermutationByRanks} instance for sampled permutations
-     * @throws IllegalArgumentException if sampleSize is invalid or random is null
+     * @throws IllegalArgumentException if sampleSize is negative
+     * @throws NullPointerException if random is null
      */
     @Override
     public RepetitivePermutationByRanks<T> choice(int sampleSize, Random random) {

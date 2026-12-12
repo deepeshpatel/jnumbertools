@@ -54,6 +54,12 @@ public final class Derangadic {
     private final Calculator calculator;
     private final DerangadicIncrementStateMachine stateMachine;
 
+    /**
+     * Creates a derangadic successor at the specified rank.
+     * @param order number of elements in the derangement
+     * @param rank zero-based lexicographic rank
+     * @param calculator calculator used for derangement counts
+     */
     public Derangadic(int order, BigInteger rank, Calculator calculator) {
         this(order, rank, calculator, new DerangadicIncrementStateMachine(order, rank, calculator));
     }

@@ -73,7 +73,7 @@ class ConstrainedProductValidationRulesTest {
     }
 
     private ConstrainedProductBuilder emptyProduct() {
-        var p = Product.constrained().ofDistinct(1, Collections.emptyList());
+        var p = Product.constrained().distinct(1, Collections.emptyList()).toUntyped();
         assertEquals(BigInteger.ZERO, p.count());
         assertTrue(p.isEmpty());
         return p;
@@ -81,45 +81,45 @@ class ConstrainedProductValidationRulesTest {
 
     @Test
     void nullInputIsRejectedEverywhere() {
-        var builder = Product.constrained().ofDistinct(2, ABC);
+        var builder = Product.constrained().distinct(2, ABC);
         List<String> nothing = null;
 
-        assertThrows(NullPointerException.class, () -> Product.constrained().ofDistinct(2, nothing));
-        assertThrows(NullPointerException.class, () -> Product.constrained().ofMultiSelect(2, nothing));
-        assertThrows(NullPointerException.class, () -> Product.constrained().ofInRange(0, 1, nothing));
+        assertThrows(NullPointerException.class, () -> Product.constrained().distinct(2, nothing));
+        assertThrows(NullPointerException.class, () -> Product.constrained().multiSelect(2, nothing));
+        assertThrows(NullPointerException.class, () -> Product.constrained().inRange(0, 1, nothing));
         assertThrows(NullPointerException.class, () -> new ConstrainedProductBuilder(2, nothing, false, calculator));
         assertThrows(NullPointerException.class, () -> new ConstrainedProductBuilder(0, 1, nothing, calculator));
 
-        assertThrows(NullPointerException.class, () -> builder.andDistinct(2, nothing));
-        assertThrows(NullPointerException.class, () -> builder.andMultiSelect(2, nothing));
-        assertThrows(NullPointerException.class, () -> builder.andInRange(0, 1, nothing));
+        assertThrows(NullPointerException.class, () -> builder.distinct(2, nothing));
+        assertThrows(NullPointerException.class, () -> builder.multiSelect(2, nothing));
+        assertThrows(NullPointerException.class, () -> builder.inRange(0, 1, nothing));
 
         // ...also when the product is already empty and the builder would otherwise short-circuit
         var empty = emptyProduct();
-        assertThrows(NullPointerException.class, () -> empty.andDistinct(2, nothing));
-        assertThrows(NullPointerException.class, () -> empty.andMultiSelect(2, nothing));
-        assertThrows(NullPointerException.class, () -> empty.andInRange(0, 1, nothing));
+        assertThrows(NullPointerException.class, () -> empty.distinct(2, nothing));
+        assertThrows(NullPointerException.class, () -> empty.multiSelect(2, nothing));
+        assertThrows(NullPointerException.class, () -> empty.inRange(0, 1, nothing));
     }
 
     @Test
     void nullElementsAreRejectedWhenBuilderIsCreated() {
         List<String> withNull = Arrays.asList("A", null, "C");
-        var builder = Product.constrained().ofDistinct(1, ABC);
+        var builder = Product.constrained().distinct(1, ABC);
         var empty = emptyProduct();
 
         List<Executable> checks = List.of(
-                () -> assertThrows(NullPointerException.class, () -> Product.constrained().ofDistinct(2, withNull), "ofDistinct"),
-                () -> assertThrows(NullPointerException.class, () -> Product.constrained().ofMultiSelect(2, withNull), "ofMultiSelect"),
-                () -> assertThrows(NullPointerException.class, () -> Product.constrained().ofInRange(0, 2, withNull), "ofInRange"),
+                () -> assertThrows(NullPointerException.class, () -> Product.constrained().distinct(2, withNull), "distinct"),
+                () -> assertThrows(NullPointerException.class, () -> Product.constrained().multiSelect(2, withNull), "multiSelect"),
+                () -> assertThrows(NullPointerException.class, () -> Product.constrained().inRange(0, 2, withNull), "inRange"),
                 () -> assertThrows(NullPointerException.class, () -> new ConstrainedProductBuilder(2, withNull, false, calculator), "ctor distinct"),
                 () -> assertThrows(NullPointerException.class, () -> new ConstrainedProductBuilder(2, withNull, true, calculator), "ctor multi"),
                 () -> assertThrows(NullPointerException.class, () -> new ConstrainedProductBuilder(0, 2, withNull, calculator), "ctor range"),
-                () -> assertThrows(NullPointerException.class, () -> builder.andDistinct(2, withNull), "andDistinct"),
-                () -> assertThrows(NullPointerException.class, () -> builder.andMultiSelect(2, withNull), "andMultiSelect"),
-                () -> assertThrows(NullPointerException.class, () -> builder.andInRange(0, 2, withNull), "andInRange"),
-                () -> assertThrows(NullPointerException.class, () -> empty.andDistinct(2, withNull), "empty.andDistinct"),
-                () -> assertThrows(NullPointerException.class, () -> empty.andMultiSelect(2, withNull), "empty.andMultiSelect"),
-                () -> assertThrows(NullPointerException.class, () -> empty.andInRange(0, 2, withNull), "empty.andInRange")
+                () -> assertThrows(NullPointerException.class, () -> builder.distinct(2, withNull), "distinct"),
+                () -> assertThrows(NullPointerException.class, () -> builder.multiSelect(2, withNull), "multiSelect"),
+                () -> assertThrows(NullPointerException.class, () -> builder.inRange(0, 2, withNull), "inRange"),
+                () -> assertThrows(NullPointerException.class, () -> empty.distinct(2, withNull), "empty.distinct"),
+                () -> assertThrows(NullPointerException.class, () -> empty.multiSelect(2, withNull), "empty.multiSelect"),
+                () -> assertThrows(NullPointerException.class, () -> empty.inRange(0, 2, withNull), "empty.inRange")
         );
         assertAll(checks);
     }
@@ -130,9 +130,9 @@ class ConstrainedProductValidationRulesTest {
         List<Integer> second = new ArrayList<>(ONE_TO_FOUR);
         List<String> third = new ArrayList<>(List.of("x", "y"));
 
-        var builder = Product.constrained().ofDistinct(2, first)
-                .andMultiSelect(2, second)
-                .andInRange(1, 2, third);
+        var builder = Product.constrained().distinct(2, first)
+                .multiSelect(2, second)
+                .inRange(1, 2, third);
 
         BigInteger countBefore = builder.count();
         var lexBefore = builder.lexOrder().stream().toList();
@@ -165,31 +165,31 @@ class ConstrainedProductValidationRulesTest {
     @SuppressWarnings("removal")
     @Test
     void negativeQuantityIsAlwaysAnInvalidArgumentError() {
-        var builder = Product.constrained().ofDistinct(1, ABC);
+        var builder = Product.constrained().distinct(1, ABC);
         var empty = emptyProduct();
         List<String> noElements = Collections.emptyList();
 
         List<Executable> checks = List.of(
                 // non-empty input (should already pass)
-                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().ofDistinct(-1, ABC), "ofDistinct"),
-                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().ofMultiSelect(-1, ABC), "ofMultiSelect"),
-                () -> assertThrows(IllegalArgumentException.class, () -> builder.andDistinct(-1, ABC), "andDistinct"),
-                () -> assertThrows(IllegalArgumentException.class, () -> builder.andMultiSelect(-1, ABC), "andMultiSelect"),
+                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().distinct(-1, ABC), "distinct"),
+                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().multiSelect(-1, ABC), "multiSelect"),
+                () -> assertThrows(IllegalArgumentException.class, () -> builder.distinct(-1, ABC), "distinct"),
+                () -> assertThrows(IllegalArgumentException.class, () -> builder.multiSelect(-1, ABC), "multiSelect"),
                 // empty element list
-                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().ofDistinct(-1, noElements), "ofDistinct, empty list"),
-                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().ofMultiSelect(-1, noElements), "ofMultiSelect, empty list"),
-                () -> assertThrows(IllegalArgumentException.class, () -> builder.andDistinct(-1, noElements), "andDistinct, empty list"),
-                () -> assertThrows(IllegalArgumentException.class, () -> builder.andMultiSelect(-1, noElements), "andMultiSelect, empty list"),
+                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().distinct(-1, noElements), "distinct, empty list"),
+                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().multiSelect(-1, noElements), "multiSelect, empty list"),
+                () -> assertThrows(IllegalArgumentException.class, () -> builder.distinct(-1, noElements), "distinct, empty list"),
+                () -> assertThrows(IllegalArgumentException.class, () -> builder.multiSelect(-1, noElements), "multiSelect, empty list"),
                 // public constructors
                 () -> assertThrows(IllegalArgumentException.class, () -> new ConstrainedProductBuilder(-1, ABC, false, calculator), "ctor distinct"),
                 () -> assertThrows(IllegalArgumentException.class, () -> new ConstrainedProductBuilder(-1, noElements, false, calculator), "ctor distinct, empty list"),
                 () -> assertThrows(IllegalArgumentException.class, () -> new ConstrainedProductBuilder(-1, noElements, true, calculator), "ctor multi, empty list"),
                 // deprecated factory is still public API
-                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().ofDistinct(-1, ABC), "constrainedProductOf"),
-                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().ofDistinct(-1, noElements), "constrainedProductOf, empty list"),
+                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().distinct(-1, ABC), "constrainedProductOf"),
+                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().distinct(-1, noElements), "constrainedProductOf, empty list"),
                 // already-empty product must not skip validation
-                () -> assertThrows(IllegalArgumentException.class, () -> empty.andDistinct(-1, ABC), "empty.andDistinct"),
-                () -> assertThrows(IllegalArgumentException.class, () -> empty.andMultiSelect(-1, ABC), "empty.andMultiSelect")
+                () -> assertThrows(IllegalArgumentException.class, () -> empty.distinct(-1, ABC), "empty.distinct"),
+                () -> assertThrows(IllegalArgumentException.class, () -> empty.multiSelect(-1, ABC), "empty.multiSelect")
         );
         assertAll(checks);
     }
@@ -200,23 +200,23 @@ class ConstrainedProductValidationRulesTest {
      */
     @Test
     void invalidRangeIsAlwaysAnInvalidArgumentError() {
-        var builder = Product.constrained().ofDistinct(1, ABC);
+        var builder = Product.constrained().distinct(1, ABC);
         var empty = emptyProduct();
 
         List<Executable> checks = List.of(
-                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().ofInRange(-1, 2, ABC), "from < 0"),
-                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().ofInRange(3, 1, ABC), "to < from"),
-                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().ofInRange(4, 4, ABC), "from > n"),
-                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().ofInRange(0, 4, ABC), "to > n"),
+                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().inRange(-1, 2, ABC), "from < 0"),
+                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().inRange(3, 1, ABC), "to < from"),
+                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().inRange(4, 4, ABC), "from > n"),
+                () -> assertThrows(IllegalArgumentException.class, () -> Product.constrained().inRange(0, 4, ABC), "to > n"),
                 () -> assertThrows(IllegalArgumentException.class, () -> new ConstrainedProductBuilder(3, 1, ABC, calculator), "ctor to < from"),
-                () -> assertThrows(IllegalArgumentException.class, () -> builder.andInRange(-1, 2, ABC), "and from < 0"),
-                () -> assertThrows(IllegalArgumentException.class, () -> builder.andInRange(3, 1, ABC), "and to < from"),
-                () -> assertThrows(IllegalArgumentException.class, () -> builder.andInRange(4, 4, ABC), "and from > n"),
-                () -> assertThrows(IllegalArgumentException.class, () -> builder.andInRange(0, 4, ABC), "and to > n"),
-                () -> assertThrows(IllegalArgumentException.class, () -> empty.andInRange(-1, 2, ABC), "empty.and from < 0"),
-                () -> assertThrows(IllegalArgumentException.class, () -> empty.andInRange(3, 1, ABC), "empty.and to < from"),
-                () -> assertThrows(IllegalArgumentException.class, () -> empty.andInRange(4, 4, ABC), "empty.and from > n"),
-                () -> assertThrows(IllegalArgumentException.class, () -> empty.andInRange(0, 4, ABC), "empty.and to > n")
+                () -> assertThrows(IllegalArgumentException.class, () -> builder.inRange(-1, 2, ABC), "and from < 0"),
+                () -> assertThrows(IllegalArgumentException.class, () -> builder.inRange(3, 1, ABC), "and to < from"),
+                () -> assertThrows(IllegalArgumentException.class, () -> builder.inRange(4, 4, ABC), "and from > n"),
+                () -> assertThrows(IllegalArgumentException.class, () -> builder.inRange(0, 4, ABC), "and to > n"),
+                () -> assertThrows(IllegalArgumentException.class, () -> empty.inRange(-1, 2, ABC), "empty.and from < 0"),
+                () -> assertThrows(IllegalArgumentException.class, () -> empty.inRange(3, 1, ABC), "empty.and to < from"),
+                () -> assertThrows(IllegalArgumentException.class, () -> empty.inRange(4, 4, ABC), "empty.and from > n"),
+                () -> assertThrows(IllegalArgumentException.class, () -> empty.inRange(0, 4, ABC), "empty.and to > n")
         );
         assertAll(checks);
     }
@@ -224,12 +224,12 @@ class ConstrainedProductValidationRulesTest {
     /** Rule: n = 0 accepts any range with 0 <= from <= to (table SUBSETS). */
     @Test
     void emptySetAcceptsAnyRangeEvenHugeOnes() {
-        var withEmptySubset = Product.constrained().ofInRange(0, Integer.MAX_VALUE, Collections.emptyList());
+        var withEmptySubset = Product.constrained().inRange(0, Integer.MAX_VALUE, Collections.emptyList());
         assertEquals(BigInteger.ONE, withEmptySubset.count());
         assertFalse(withEmptySubset.isEmpty());
         assertEquals(List.of(List.of()), withEmptySubset.lexOrder().stream().toList());
 
-        var noSubsets = Product.constrained().ofInRange(1, Integer.MAX_VALUE, Collections.emptyList());
+        var noSubsets = Product.constrained().inRange(1, Integer.MAX_VALUE, Collections.emptyList());
         assertEquals(BigInteger.ZERO, noSubsets.count());
         assertTrue(noSubsets.isEmpty());
     }
@@ -250,9 +250,9 @@ class ConstrainedProductValidationRulesTest {
                 final int fn = n, fq = q;
                 var list = range(n);
                 checks.add(() -> assertDimension("distinct n=" + fn + " q=" + fq,
-                        Product.constrained().ofDistinct(fq, list), distinctCount(fn, fq)));
+                        Product.constrained().distinct(fq, list), distinctCount(fn, fq)));
                 checks.add(() -> assertDimension("multiSelect n=" + fn + " q=" + fq,
-                        Product.constrained().ofMultiSelect(fq, list), multiSelectCount(fn, fq)));
+                        Product.constrained().multiSelect(fq, list), multiSelectCount(fn, fq)));
             }
             for (int from = 0; from <= 3; from++) {
                 for (int to = from; to <= 3; to++) {
@@ -260,7 +260,7 @@ class ConstrainedProductValidationRulesTest {
                     final int fn = n, ff = from, ft = to;
                     var list = range(n);
                     checks.add(() -> assertDimension("range n=" + fn + " [" + ff + "," + ft + "]",
-                            Product.constrained().ofInRange(ff, ft, list), rangeCount(fn, ff, ft)));
+                            Product.constrained().inRange(ff, ft, list), rangeCount(fn, ff, ft)));
                 }
             }
         }
@@ -277,16 +277,16 @@ class ConstrainedProductValidationRulesTest {
                 // dimension 1: distinct q1 of 3, dimension 2: multi-select q2 of 2, dimension 3: subsets of {0,1}
                 BigInteger expected = distinctCount(3, q1).multiply(multiSelectCount(2, q2)).multiply(rangeCount(2, 0, 2));
                 checks.add(() -> assertDimension("chain q1=" + f1 + " q2=" + f2,
-                        Product.constrained().ofDistinct(f1, ABC)
-                                .andMultiSelect(f2, List.of(1, 2))
-                                .andInRange(0, 2, List.of("x", "y")),
+                        Product.constrained().distinct(f1, ABC)
+                                .multiSelect(f2, List.of(1, 2))
+                                .inRange(0, 2, List.of("x", "y")),
                         expected));
             }
         }
         assertAll(checks);
     }
 
-    private static void assertDimension(String label, ConstrainedProductBuilder builder, BigInteger expectedCount) {
+    private static void assertDimension(String label, ConstrainedProductBuilder.TypedBuilder<?> builder, BigInteger expectedCount) {
         assertAll(label,
                 () -> assertEquals(expectedCount, builder.count(), "count"),
                 () -> assertEquals(expectedCount.signum() == 0, builder.isEmpty(), "isEmpty"),
@@ -299,39 +299,39 @@ class ConstrainedProductValidationRulesTest {
      */
     @Test
     void zeroMultiplicityDimensionContributesOneEmptyTuple() {
-        var base = Product.constrained().ofDistinct(2, ABC);          // 3 tuples
-        var baseTuples = base.lexOrder().stream().toList();
+        var base = Product.constrained().distinct(2, ABC);          // 3 tuples
+        var baseTuples = base.toUntyped().lexOrder().stream().toList();
         assertEquals(3, baseTuples.size());
 
         List<Executable> checks = List.of(
-                () -> assertSameAsBase(baseTuples, base.andDistinct(0, List.of("X", "Y")), "andDistinct(0, non-empty)"),
-                () -> assertSameAsBase(baseTuples, base.andMultiSelect(0, List.of("X", "Y")), "andMultiSelect(0, non-empty)"),
-                () -> assertSameAsBase(baseTuples, base.andInRange(0, 0, List.of("X", "Y")), "andInRange(0,0, non-empty)"),
-                () -> assertSameAsBase(baseTuples, base.andDistinct(0, Collections.emptyList()), "andDistinct(0, empty)"),
-                () -> assertSameAsBase(baseTuples, base.andMultiSelect(0, Collections.emptyList()), "andMultiSelect(0, empty)"),
-                () -> assertSameAsBase(baseTuples, base.andInRange(0, 0, Collections.emptyList()), "andInRange(0,0, empty)"));
+                () -> assertSameAsBase(baseTuples, base.distinct(0, List.of("X", "Y")), "distinct(0, non-empty)"),
+                () -> assertSameAsBase(baseTuples, base.multiSelect(0, List.of("X", "Y")), "multiSelect(0, non-empty)"),
+                () -> assertSameAsBase(baseTuples, base.inRange(0, 0, List.of("X", "Y")), "inRange(0,0, non-empty)"),
+                () -> assertSameAsBase(baseTuples, base.distinct(0, Collections.emptyList()), "distinct(0, empty)"),
+                () -> assertSameAsBase(baseTuples, base.multiSelect(0, Collections.emptyList()), "multiSelect(0, empty)"),
+                () -> assertSameAsBase(baseTuples, base.inRange(0, 0, Collections.emptyList()), "inRange(0,0, empty)"));
         assertAll(checks);
 
         // as the FIRST dimension: a single [[]]
-        var onlyEmptyTuple = Product.constrained().ofDistinct(0, ABC);
+        var onlyEmptyTuple = Product.constrained().distinct(0, ABC);
         assertEquals(BigInteger.ONE, onlyEmptyTuple.count());
         assertFalse(onlyEmptyTuple.isEmpty());
         assertEquals(List.of(List.of()), onlyEmptyTuple.lexOrder().stream().toList());
     }
 
-    private static void assertSameAsBase(List<List<Object>> baseTuples, ConstrainedProductBuilder b, String label) {
+    private static void assertSameAsBase(List<List<Object>> baseTuples, ConstrainedProductBuilder.TypedBuilder<?> b, String label) {
         assertAll(label,
                 () -> assertEquals(bi(baseTuples.size()), b.count(), "count"),
                 () -> assertFalse(b.isEmpty(), "isEmpty"),
-                () -> assertEquals(baseTuples, b.lexOrder().stream().toList(), "lexOrder"));
+                () -> assertEquals(baseTuples, b.toUntyped().lexOrder().stream().toList(), "lexOrder"));
     }
 
     /** Rule: any dimension with count = 0 makes the product empty ([]). */
     @Test
     void anyEmptyDimensionMakesTheProductEmpty() {
-        var p = Product.constrained().ofDistinct(2, ABC)
-                .andDistinct(2, Collections.emptyList())
-                .andMultiSelect(2, ABC);                    // later dimension must not revive it
+        var p = Product.constrained().distinct(2, ABC)
+                .distinct(2, Collections.emptyList())
+                .multiSelect(2, ABC);                    // later dimension must not revive it
         assertEquals(BigInteger.ZERO, p.count());
         assertTrue(p.isEmpty());
         assertTrue(p.lexOrder().stream().toList().isEmpty());
@@ -342,15 +342,15 @@ class ConstrainedProductValidationRulesTest {
     // ------------------------------------------------------------------------------------
 
     /**
-     * choice() and sample() must reject sample sizes <= 0 and sizes exceeding the domain count.
+     * choice() and sample() accept zero, reject negative sizes, and enforce the sample upper bound.
      */
     @Test
     void choiceAndSampleSizeRules() {
-        var builder = Product.constrained().ofDistinct(2, ABC).andMultiSelect(2, ONE_TO_FOUR);   // 30
+        var builder = Product.constrained().distinct(2, ABC).multiSelect(2, ONE_TO_FOUR);   // 30
 
-        assertThrows(IllegalArgumentException.class, () -> builder.choice(0, TestBase.random));
+        assertTrue(builder.choice(0, TestBase.random).stream().toList().isEmpty());
         assertThrows(IllegalArgumentException.class, () -> builder.choice(-1, TestBase.random));
-        assertThrows(IllegalArgumentException.class, () -> builder.sample(0, TestBase.random));
+        assertTrue(builder.sample(0, TestBase.random).stream().toList().isEmpty());
         assertThrows(IllegalArgumentException.class, () -> builder.sample(-1, TestBase.random));
 
         assertThrows(IllegalArgumentException.class, () -> builder.sample(31, TestBase.random));
@@ -361,7 +361,7 @@ class ConstrainedProductValidationRulesTest {
     }
 
     /**
-     * Rule: choice with count = 0 -> invalid-argument error; sample with count = 0 -> invalid-argument error.
+     * Rule: positive choice/sample sizes on count = 0 are invalid; zero sizes return empty generators.
      */
     @Test
     void emptyDomainRejectsChoiceAndSample() {
@@ -369,8 +369,8 @@ class ConstrainedProductValidationRulesTest {
 
         assertThrows(IllegalArgumentException.class, () -> emptyDomain.choice(1, TestBase.random));
         assertThrows(IllegalArgumentException.class, () -> emptyDomain.sample(1, TestBase.random));
-        assertThrows(IllegalArgumentException.class, () -> emptyDomain.choice(0, TestBase.random));
-        assertThrows(IllegalArgumentException.class, () -> emptyDomain.sample(0, TestBase.random));
+        assertTrue(emptyDomain.choice(0, TestBase.random).stream().toList().isEmpty());
+        assertTrue(emptyDomain.sample(0, TestBase.random).stream().toList().isEmpty());
     }
 
     /**
@@ -378,7 +378,7 @@ class ConstrainedProductValidationRulesTest {
      */
     @Test
     void nullRandomSourceThrowsNullInputError() {
-        var builder = Product.constrained().ofDistinct(2, ABC);
+        var builder = Product.constrained().distinct(2, ABC);
 
         assertThrows(NullPointerException.class, () -> builder.choice(1, null));
         assertThrows(NullPointerException.class, () -> builder.sample(1, null));
@@ -392,34 +392,35 @@ class ConstrainedProductValidationRulesTest {
     @Test
     void domainWhoseOnlyElementIsTheEmptyList() {
         List<Executable> checks = List.of(
-                () -> assertOnlyEmptyTuple("distinct(0, empty list)", Product.constrained().ofDistinct(0, Collections.emptyList())),
-                () -> assertOnlyEmptyTuple("distinct(0, A,B,C)", Product.constrained().ofDistinct(0, ABC)),
-                () -> assertOnlyEmptyTuple("multiSelect(0, A,B,C)", Product.constrained().ofMultiSelect(0, ABC)),
-                () -> assertOnlyEmptyTuple("inRange(0,0, A,B,C)", Product.constrained().ofInRange(0, 0, ABC)),
-                () -> assertOnlyEmptyTuple("inRange(0,5, empty list)", Product.constrained().ofInRange(0, 5, Collections.emptyList())));
+                () -> assertOnlyEmptyTuple("distinct(0, empty list)", Product.constrained().distinct(0, Collections.emptyList())),
+                () -> assertOnlyEmptyTuple("distinct(0, A,B,C)", Product.constrained().distinct(0, ABC)),
+                () -> assertOnlyEmptyTuple("multiSelect(0, A,B,C)", Product.constrained().multiSelect(0, ABC)),
+                () -> assertOnlyEmptyTuple("inRange(0,0, A,B,C)", Product.constrained().inRange(0, 0, ABC)),
+                () -> assertOnlyEmptyTuple("inRange(0,5, empty list)", Product.constrained().inRange(0, 5, Collections.emptyList())));
         assertAll(checks);
     }
 
-    private static void assertOnlyEmptyTuple(String label, ConstrainedProductBuilder b) {
+    private static void assertOnlyEmptyTuple(String label, ConstrainedProductBuilder.TypedBuilder<?> b) {
+        ConstrainedProductBuilder untyped = b.toUntyped();
         assertAll(label,
                 () -> assertEquals(BigInteger.ONE, b.count(), "count"),
                 () -> assertFalse(b.isEmpty(), "isEmpty"),
-                () -> assertEquals(List.of(List.of()), b.lexOrder().stream().toList(), "lexOrder"),
-                () -> assertEquals(List.of(List.of()), b.lexOrderMth(1, 0).stream().toList(), "lexOrderMth(1,0)"),
-                () -> assertThrows(IllegalArgumentException.class, () -> b.lexOrderMth(1, 1), "lexOrderMth(1,1)"),
+                () -> assertEquals(List.of(List.of()), untyped.lexOrder().stream().toList(), "lexOrder"),
+                () -> assertEquals(List.of(List.of()), untyped.lexOrderMth(1, 0).stream().toList(), "lexOrderMth(1,0)"),
+                () -> assertThrows(IllegalArgumentException.class, () -> untyped.lexOrderMth(1, 1), "lexOrderMth(1,1)"),
                 () -> assertEquals(List.of(List.of(), List.of(), List.of()),
-                        b.byRanks(List.of(BigInteger.ZERO, BigInteger.ZERO, BigInteger.ZERO)).stream().toList(), "byRanks(0,0,0)"),
+                        untyped.byRanks(List.of(BigInteger.ZERO, BigInteger.ZERO, BigInteger.ZERO)).stream().toList(), "byRanks(0,0,0)"),
                 () -> assertThrows(IllegalArgumentException.class,
                         () -> b.byRanks(List.of(BigInteger.ZERO, BigInteger.ONE)).stream().toList(), "byRanks(0,1)"),
-                () -> assertEquals(List.of(List.of(), List.of(), List.of()), b.choice(3, new Random(1)).stream().toList(), "choice(3)"),
-                () -> assertEquals(List.of(List.of()), b.sample(1, new Random(1)).stream().toList(), "sample(1)"),
+                () -> assertEquals(List.of(List.of(), List.of(), List.of()), untyped.choice(3, new Random(1)).stream().toList(), "choice(3)"),
+                () -> assertEquals(List.of(List.of()), untyped.sample(1, new Random(1)).stream().toList(), "sample(1)"),
                 () -> assertThrows(IllegalArgumentException.class, () -> b.sample(2, new Random(1)), "sample(2)"));
     }
 
     /** Rule: lexOrderMth - count = 0 accepts any start >= 0; m <= 0 and start < 0 stay invalid. */
     @Test
     void lexOrderMthRules() {
-        var builder = Product.constrained().ofDistinct(2, ABC).andMultiSelect(2, ONE_TO_FOUR);   // 30
+        var builder = Product.constrained().distinct(2, ABC).multiSelect(2, ONE_TO_FOUR);   // 30
         assertThrows(IllegalArgumentException.class, () -> builder.lexOrderMth(0, 0));
         assertThrows(IllegalArgumentException.class, () -> builder.lexOrderMth(-1, 0));
         assertThrows(IllegalArgumentException.class, () -> builder.lexOrderMth(1, -1));
@@ -438,12 +439,12 @@ class ConstrainedProductValidationRulesTest {
      */
     @Test
     void byRanksIsLazyAndOnlyChecksNullUpFront() {
-        var builder = Product.constrained().ofDistinct(2, ABC).andMultiSelect(2, ONE_TO_FOUR);   // 30
+        var builder = Product.constrained().distinct(2, ABC).multiSelect(2, ONE_TO_FOUR);   // 30
         List<BigInteger> nullList = null;
         assertThrows(IllegalArgumentException.class, () -> builder.byRanks(nullList));
 
-        var tooBig = builder.byRanks(List.of(bi(30)));
-        var negative = builder.byRanks(List.of(BigInteger.ZERO, bi(-1)));
+        var tooBig = builder.toUntyped().byRanks(List.of(bi(30)));
+        var negative = builder.toUntyped().byRanks(List.of(BigInteger.ZERO, bi(-1)));
         assertThrows(IllegalArgumentException.class, () -> tooBig.stream().toList());
         Iterator<List<Object>> it = negative.iterator();
         assertEquals(List.of("A", "B", 1, 1), it.next());
@@ -463,16 +464,16 @@ class ConstrainedProductValidationRulesTest {
      */
     @Test
     void resultsAreImmutable() {
-        var builder = Product.constrained().ofDistinct(2, ABC).andMultiSelect(2, ONE_TO_FOUR);   // 30
+        var builder = Product.constrained().distinct(2, ABC).multiSelect(2, ONE_TO_FOUR);   // 30
 
         Map<String, List<List<Object>>> produced = new LinkedHashMap<>();
-        produced.put("lexOrder", builder.lexOrder().stream().toList());
-        produced.put("lexOrderMth", builder.lexOrderMth(7, 3).stream().toList());
-        produced.put("byRanks", builder.byRanks(List.of(BigInteger.ZERO, bi(29))).stream().toList());
-        produced.put("choice", builder.choice(3, new Random(1)).stream().toList());
-        produced.put("sample", builder.sample(3, new Random(1)).stream().toList());
-        produced.put("single dimension lexOrder", Product.constrained().ofDistinct(2, ABC).lexOrder().stream().toList());
-        produced.put("subset dimension lexOrder", Product.constrained().ofInRange(1, 2, ABC).lexOrder().stream().toList());
+        produced.put("lexOrder", builder.toUntyped().lexOrder().stream().toList());
+        produced.put("lexOrderMth", builder.toUntyped().lexOrderMth(7, 3).stream().toList());
+        produced.put("byRanks", builder.toUntyped().byRanks(List.of(BigInteger.ZERO, bi(29))).stream().toList());
+        produced.put("choice", builder.toUntyped().choice(3, new Random(1)).stream().toList());
+        produced.put("sample", builder.toUntyped().sample(3, new Random(1)).stream().toList());
+        produced.put("single dimension lexOrder", Product.constrained().distinct(2, ABC).toUntyped().lexOrder().stream().toList());
+        produced.put("subset dimension lexOrder", Product.constrained().inRange(1, 2, ABC).toUntyped().lexOrder().stream().toList());
 
         List<Executable> checks = new ArrayList<>();
         produced.forEach((source, tuples) -> {
@@ -489,7 +490,7 @@ class ConstrainedProductValidationRulesTest {
 
     @Test
     void generatorsAreReIterable() {
-        var builder = Product.constrained().ofDistinct(2, ABC).andMultiSelect(2, ONE_TO_FOUR);
+        var builder = Product.constrained().distinct(2, ABC).multiSelect(2, ONE_TO_FOUR);
 
         var lex = builder.lexOrder();
         assertEquals(lex.stream().toList(), lex.stream().toList(), "lexOrder");

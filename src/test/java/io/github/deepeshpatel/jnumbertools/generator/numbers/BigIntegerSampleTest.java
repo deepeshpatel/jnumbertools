@@ -33,9 +33,18 @@ class BigIntegerSampleTest {
     }
 
     @Test
+    void zeroSampleIsAnEmptyIterableEvenForAnEmptyDomain() {
+        assertEquals(List.of(), drain(new BigIntegerSample(BigInteger.ZERO, 0, new Random(1))));
+    }
+
+    @Test
     void sampleSizeMayNotExceedMax() {
         assertThrows(IllegalArgumentException.class,
                 () -> new BigIntegerSample(BigInteger.valueOf(3), 4, new Random()));
+        assertThrows(IllegalArgumentException.class,
+                () -> new BigIntegerSample(BigInteger.TEN, -1, new Random()));
+        assertThrows(NullPointerException.class,
+                () -> new BigIntegerSample(BigInteger.ZERO, 0, null));
     }
 
     @Test

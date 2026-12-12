@@ -15,6 +15,7 @@ import java.util.Random;
  * <p>
  * This class generates exactly {@code sampleSize} random numbers from the range [0, max) lazily in the
  * {@code next()} method of the iterator. Each value is chosen independently, allowing duplicates.
+ * A sample size of zero is valid and produces an empty iterable, even when {@code max} is zero.
  * </p>
  *
  * @author Deepesh Patel
@@ -28,10 +29,12 @@ public class BigIntegerChoice implements Iterable<BigInteger> {
     /**
      * Constructs a BigIntegerChoice instance.
      *
-     * @param max        the upper bound (exclusive) of the range [0, max); must be positive
-     * @param sampleSize the number of random values to generate; must be positive
+     * @param max        the upper bound (exclusive) of the range [0, max); must be non-negative
+     * @param sampleSize the number of random values to generate; must be non-negative
      * @param random the random generator to use
-     * @throws IllegalArgumentException if max is not positive or sampleSize is not positive
+     * @throws IllegalArgumentException if max is negative, sampleSize is negative, or a positive
+     *         sample size is requested from an empty range
+     * @throws NullPointerException if random is null
      */
     public BigIntegerChoice(BigInteger max, int sampleSize, Random random) {
         BigIntegerSample.parameterValidationForChoiceAndSample(max, sampleSize, random);

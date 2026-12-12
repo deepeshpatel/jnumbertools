@@ -12,14 +12,15 @@ import java.util.List;
 /**
  * First step of building subsets: the elements are known, the size range is not.
  * <p>
- * Obtained from {@code Subset.of(...)}. Choose the sizes with {@link #all()} or
- * {@link #inRange(int, int)}; either returns a {@link SubsetBuilder}, which offers {@code count()},
+ * Obtained from {@code Subset.of(...)}. Choose the sizes with {@link #all()}, {@link #nonEmpty()}, or
+ * {@link #inRange(int, int)}; each returns a {@link SubsetBuilder}, which offers {@code count()},
  * {@code lexOrder()} and the other operations. Because only a {@code SubsetBuilder} has those
  * operations, forgetting to choose a size range does not compile.
  * </p>
  *
  * <pre>{@code
  * Subset.of("A", "B", "C").all().lexOrder();       // every subset
+ * Subset.of("A", "B", "C").nonEmpty().count();     // every non-empty subset
  * Subset.of("A", "B", "C").inRange(1, 2).count();  // subsets of size 1 or 2
  * }</pre>
  *
@@ -59,6 +60,19 @@ public final class SubsetSelector<T> {
      */
     public SubsetBuilder<T> all() {
         return new SubsetBuilder<>(elements, calculator, 0, elements.size());
+    }
+
+    /**
+     * Configures generation of all non-empty subsets.
+     *
+     * <p>This is a convenience for {@code inRange(1, Math.max(1, elements.size()))}.
+     * For an empty source set it produces no subsets; for a non-empty source set it produces
+     * every subset except the empty subset.</p>
+     *
+     * @return a builder for all non-empty subsets
+     */
+    public SubsetBuilder<T> nonEmpty() {
+        return inRange(1, Math.max(1, elements.size()));
     }
 
     /**

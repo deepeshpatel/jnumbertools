@@ -20,11 +20,11 @@ class CartesianProductBuilderTest {
     @Test
     @DisplayName("simpleProductOf: null input throws NPE, empty input allowed")
     void simpleProductOf() {
-        var exp = assertThrows(NullPointerException.class, ()-> Product.simple((List<?>)null));
+        var exp = assertThrows(NullPointerException.class, ()-> Product.simple(new List<?>[]{null}));
         assertTrue(exp.getMessage().startsWith(errMsgNullInput));
 
         // Empty list is allowed and will be treated as empty-set(∅)
-        Product.simple(Collections.emptyList());
+        Product.simple(new List<?>[]{Collections.emptyList()});
     }
 
     @Test
@@ -34,7 +34,7 @@ class CartesianProductBuilderTest {
         var second = List.of(1, 2);
         var third = List.of("X", "Y");
 
-        var product = Product.simple(first, second, third);
+        var product = Product.simple(new List<?>[]{first, second, third});
 
         assertEquals(8, product.count().intValueExact());
         assertEquals(List.of(
@@ -55,17 +55,17 @@ class CartesianProductBuilderTest {
         var first = new java.util.ArrayList<>(List.of("A", "B"));
         var second = new java.util.ArrayList<>(List.of(1, 2));
 
-        var product = Product.simple(first, second);
+        var product = Product.simple(new List<?>[]{first, second});
         first.clear();
         second.add(3);
 
         assertEquals(4, product.count().intValueExact());
         assertThrows(NullPointerException.class,
-                () -> Product.simple(List.of("A"), null));
+                () -> Product.simple(new List<?>[]{List.of("A"), null}));
         assertThrows(NullPointerException.class,
                 () -> Product.simple((List<?>[]) null));
         assertThrows(NullPointerException.class,
-                () -> Product.simple(List.of("A"), List.of(1), (List<?>) null));
+                () -> Product.simple(new List<?>[]{List.of("A"), List.of(1), (List<?>) null}));
     }
 
     @Nested
@@ -76,22 +76,22 @@ class CartesianProductBuilderTest {
         @DisplayName("null input throws NPE")
         void nullInput() {
             var exp1 = assertThrows(NullPointerException.class, ()->
-                    Product.constrained().ofDistinct(1, (List<?>)null));
+                    Product.constrained().distinct(1, (List<?>)null));
             assertTrue(exp1.getMessage().startsWith(errMsgNullInput));
         }
 
         @Test
         @DisplayName("empty input allowed")
         void emptyInput() {
-            Product.constrained().ofDistinct(10, Collections.emptyList());
-            Product.constrained().ofDistinct(5, Collections.emptyList());
+            Product.constrained().distinct(10, Collections.emptyList());
+            Product.constrained().distinct(5, Collections.emptyList());
         }
 
         @Test
         @DisplayName("negative quantity throws IAE with message")
         void negativeQuantity() {
             var exp2 = assertThrows(IllegalArgumentException.class, ()->
-                    Product.constrained().ofDistinct(-1, Collections.emptyList()));
+                    Product.constrained().distinct(-1, Collections.emptyList()));
             assertEquals("quantity must be ≥ 0", exp2.getMessage());
         }
     }
@@ -104,22 +104,22 @@ class CartesianProductBuilderTest {
         @DisplayName("null input throws NPE")
         void nullInput() {
             var exp = assertThrows(NullPointerException.class, ()->
-                    Product.constrained().ofMultiSelect(1, (List<?>)null));
+                    Product.constrained().multiSelect(1, (List<?>)null));
             assertTrue(exp.getMessage().startsWith(errMsgNullInput));
         }
 
         @Test
         @DisplayName("empty input allowed")
         void emptyInput() {
-            Product.constrained().ofMultiSelect(3, Collections.emptyList());
-            Product.constrained().ofMultiSelect(0, Collections.emptyList());
+            Product.constrained().multiSelect(3, Collections.emptyList());
+            Product.constrained().multiSelect(0, Collections.emptyList());
         }
 
         @Test
         @DisplayName("negative quantity throws IAE with message")
         void negativeQuantity() {
             var exp2 = assertThrows(IllegalArgumentException.class, ()->
-                    Product.constrained().ofMultiSelect(-1, Collections.emptyList()));
+                    Product.constrained().multiSelect(-1, Collections.emptyList()));
             assertEquals("quantity must be ≥ 0", exp2.getMessage());
         }
     }
@@ -132,7 +132,7 @@ class CartesianProductBuilderTest {
         @DisplayName("null input throws NPE")
         void nullInput() {
             var exp1 = assertThrows(NullPointerException.class, ()->
-                    Product.constrained().ofInRange(1, 2, (List<?>)null));
+                    Product.constrained().inRange(1, 2, (List<?>)null));
             assertTrue(exp1.getMessage().startsWith(errMsgNullInput));
         }
 
@@ -140,7 +140,7 @@ class CartesianProductBuilderTest {
         @DisplayName("invalid from index throws IAE")
         void invalidFromIndex() {
             var exp2 = assertThrows(IllegalArgumentException.class, ()->
-                    Product.constrained().ofInRange(-1, 5, A_B));
+                    Product.constrained().inRange(-1, 5, A_B));
             assertEquals("Invalid range: from=-1, to=5 - must satisfy 0 ≤ from ≤ to", exp2.getMessage());
         }
 
@@ -148,14 +148,14 @@ class CartesianProductBuilderTest {
         @DisplayName("to index exceeding input size throws IAE")
         void toIndexExceedsSize() {
             var exp = assertThrows(IllegalArgumentException.class, () ->
-                    Product.constrained().ofInRange(1, 10, A_B_C));
+                    Product.constrained().inRange(1, 10, A_B_C));
             assertEquals("Invalid range: to cannot exceed 3", exp.getMessage());
         }
 
         @Test
         @DisplayName("empty input allowed for valid range")
         void emptyInput() {
-            Product.constrained().ofInRange(0, 0, Collections.emptyList());
+            Product.constrained().inRange(0, 0, Collections.emptyList());
         }
     }
 }

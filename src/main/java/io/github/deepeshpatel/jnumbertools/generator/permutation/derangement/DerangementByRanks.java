@@ -51,6 +51,10 @@ public final class DerangementByRanks<T> extends AbstractGenerator<T> {
      * instances through the {@link DerangementBuilder} factory methods
      * ({@code lexOrderMth}, {@code byRanks}, {@code sample}, {@code choice}).
      * Null checks on {@code ranks} are performed by the builder.</p>
+     *
+     * @param elements source elements being deranged
+     * @param ranks zero-based derangement ranks to generate
+     * @param calculator calculator used by the derangadic conversion engine
      */
     public DerangementByRanks(List<T> elements, Iterable<BigInteger> ranks, Calculator calculator) {
         super(elements);

@@ -71,4 +71,4 @@ BigInteger rank = ranker.unique(2, 0, 1);
 int[] decoded = unranker.unique(rank, 3);
 ```
 
-Ranking and unranking validate their inputs. See [ValidationRules.md](../../ValidationRules.md) for the exact validation contract.
+Ranking and unranking validate their inputs. See [Validation rules](../../.agents/skills/jnumbertools-engineering/references/ValidationRules.md) for the exact validation contract.

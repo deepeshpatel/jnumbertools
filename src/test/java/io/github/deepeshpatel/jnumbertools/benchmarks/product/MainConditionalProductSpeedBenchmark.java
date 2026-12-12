@@ -440,7 +440,7 @@ public class MainConditionalProductSpeedBenchmark {
 
     private static BenchmarkMethod buildCompiled(Dimensions d) {
 
-        var builder = Product.conditional(d.os, d.browser, d.network, d.database, d.region)
+        var builder = Product.conditional(new List<?>[]{d.os, d.browser, d.network, d.database, d.region})
 
                 .when(d.os).is(LINUX)
                 .then(d.browser).isOneOf(d.browserAccepted)
@@ -476,8 +476,8 @@ public class MainConditionalProductSpeedBenchmark {
 
     private static BenchmarkMethod buildLambdaEngine(Dimensions d) {
 
-        var builder = Product.conditional(d.os, d.browser, d.network, d.database, d.region)
-                .withLambda(d.os, d.browser, d.network, d.database, d.region)
+        var builder = Product.conditional(new List<?>[]{d.os, d.browser, d.network, d.database, d.region})
+                .withLambda()
 
                 .when(d.os, d.browser).matches((os, browser) ->
                         d.browserAccepted.contains(browser))

@@ -41,6 +41,11 @@ final class ConditionalProductGenerators {
         return new RankBasedGenerator(model, ranks);
     }
 
+    /** Sequential traversal for a model containing one or more interpreted Lambda guards. */
+    static StreamableIterable<Object> interpretedFallback(ConstraintModel model) {
+        return new InterpretedFallbackGenerator(model);
+    }
+
     private static final class LexOrderGenerator extends AbstractGenerator<Object> {
         private final ConstraintModel model;
         private final LexOrderStrategy strategy;
@@ -145,6 +150,79 @@ final class ConditionalProductGenerators {
                     return model.tuple(p.counts().unrank(rank));
                 }
             };
+        }
+    }
+
+    /** Sequential full-width traversal used when one or more Lambda rules remain interpreted. */
+    private static final class InterpretedFallbackGenerator extends AbstractGenerator<Object> {
+        private final ConstraintModel model;
+        InterpretedFallbackGenerator(ConstraintModel model) {
+            super(Collections.emptyList());
+            this.model = model;
+        }
+        @Override public Iterator<List<Object>> iterator() { return new OdometerIterator(model); }
+    }
+
+    /** Tests rules by dimension index and allocates a result tuple only after acceptance. */
+    private static final class OdometerIterator implements Iterator<List<Object>> {
+        private final ConstraintModel model;
+        private final ConstraintPlan plan;
+        private final List<GuardRule> guards;
+        private final int[] dimSize;
+        private final int[] values;
+        private boolean exhausted;
+        private boolean ready;
+        private boolean consumed;
+
+        OdometerIterator(ConstraintModel model) {
+            this.model = model;
+            this.plan = model.plan();
+            this.guards = model.guards;
+            int dimensions = model.dimensions.size();
+            this.dimSize = new int[dimensions];
+            this.values = new int[dimensions];
+            boolean empty = dimensions == 0;
+            for (int d = 0; d < dimensions; d++) {
+                dimSize[d] = model.dimensions.get(d).size();
+                if (dimSize[d] == 0) empty = true;
+            }
+            exhausted = empty;
+        }
+        @Override public boolean hasNext() {
+            if (!ready && !exhausted) {
+                ready = advance();
+                if (!ready) exhausted = true;
+            }
+            return ready;
+        }
+        @Override public List<Object> next() {
+            if (!hasNext()) throw new NoSuchElementException();
+            ready = false;
+            consumed = true;
+            return model.tuple(values);
+        }
+        private boolean advance() {
+            if (consumed) {
+                if (!increment()) return false;
+                consumed = false;
+            }
+            while (true) {
+                if (plan.isValid(values) && passesGuards()) return true;
+                if (!increment()) return false;
+            }
+        }
+        private boolean passesGuards() {
+            for (GuardRule guard : guards) if (!guard.test(model.dimensions, values)) return false;
+            return true;
+        }
+        /** Rightmost-fastest increment; false means every position has wrapped. */
+        private boolean increment() {
+            for (int d = values.length - 1; d >= 0; d--) {
+                values[d]++;
+                if (values[d] < dimSize[d]) return true;
+                values[d] = 0;
+            }
+            return false;
         }
     }
 }

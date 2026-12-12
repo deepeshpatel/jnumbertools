@@ -11,8 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 21 is the minimum supported Java version (maven.compiler.release); 25 is the version used for development.
-        java: [ '21', '25' ]
+        # 17 is the minimum supported Java version; newer JDKs verify forward compatibility.
+        java: [ '17', '21', '25' ]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
           cache: maven
       # Same doclint and package exclusions as the release profile, without signing or publishing.
       - name: Javadoc (doclint on)

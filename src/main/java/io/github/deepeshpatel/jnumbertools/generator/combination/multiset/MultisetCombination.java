@@ -102,6 +102,7 @@ public final class MultisetCombination<T> extends AbstractMultisetCombination<T>
     public class ArrayIterator implements Iterator<Map<T, Integer>> {
         private int[] indices;
 
+        /** Creates an iterator positioned before the first multiset combination. */
         public ArrayIterator() {
             indices = new int[r];
             indices[0] = -1;
@@ -221,6 +222,7 @@ public final class MultisetCombination<T> extends AbstractMultisetCombination<T>
     public class FreqVectorIterator implements Iterator<Map<T, Integer>> {
         private FreqVector indices;
 
+        /** Creates an iterator positioned before the first frequency-vector combination. */
         public FreqVectorIterator() {
             indices = nextMultisetCombination(new FreqVector(r, options.length));
         }

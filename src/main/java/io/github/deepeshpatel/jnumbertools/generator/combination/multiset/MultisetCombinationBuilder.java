@@ -206,15 +206,16 @@ public class MultisetCombinationBuilder<T>  implements MultisetBuilder<T> {
      * of combinations (multichoose value, constrained by multiplicities).
      * </p>
      *
-     * @param sampleSize the number of combinations to sample (1 ≤ sampleSize ≤ total combinations)
+     * @param sampleSize the number of combinations to sample (0 ≤ sampleSize ≤ total combinations)
      * @param random the random generator to use
      * @return a {@link MultisetCombinationByRanks} for random sampling without replacement
-     * @throws IllegalArgumentException if sampleSize ≤ 0 or exceeds total combinations
+     * @throws IllegalArgumentException if sampleSize is negative or exceeds total combinations
+     * @throws NullPointerException if random is null
      */
     public MultisetCombinationByRanks<T> sample(int sampleSize, Random random) {
         BigInteger total = count();
-        if (sampleSize <= 0 || BigInteger.valueOf(sampleSize).compareTo(total) > 0) {
-            throw new IllegalArgumentException("Sample size must be positive and not exceed total combinations");
+        if (sampleSize < 0 || BigInteger.valueOf(sampleSize).compareTo(total) > 0) {
+            throw new IllegalArgumentException("Sample size must be non-negative and not exceed total combinations");
         }
         return new MultisetCombinationByRanks<>(options, r, new BigIntegerSample(total, sampleSize, random), count());
     }
@@ -226,15 +227,13 @@ public class MultisetCombinationBuilder<T>  implements MultisetBuilder<T> {
      * total number of combinations (multichoose value, constrained by multiplicities).
      * </p>
      *
-     * @param sampleSize the number of combinations to sample (sampleSize ≥ 1)
+     * @param sampleSize the number of combinations to sample (sampleSize ≥ 0)
      * @param random the random generator to use
      * @return a {@link MultisetCombinationByRanks} for random sampling with replacement
-     * @throws IllegalArgumentException if sampleSize ≤ 0
+     * @throws IllegalArgumentException if sampleSize is negative or the domain is empty and sampleSize is positive
+     * @throws NullPointerException if random is null
      */
     public MultisetCombinationByRanks<T> choice(int sampleSize, Random random) {
-        if (sampleSize <= 0) {
-            throw new IllegalArgumentException("Sample size must be positive");
-        }
         BigInteger total = count();
         return new MultisetCombinationByRanks<>(options, r, new BigIntegerChoice(total, sampleSize, random), count());
     }

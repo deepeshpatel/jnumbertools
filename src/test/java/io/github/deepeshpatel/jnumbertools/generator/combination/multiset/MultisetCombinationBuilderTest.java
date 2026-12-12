@@ -27,8 +27,10 @@ class MultisetCombinationBuilderTest {
                   | start < 0                                         | IllegalArgumentException
                   | start ≥ count()                                   | IllegalArgumentException
     byRanks()     | null ranks                                        | IllegalArgumentException
-    choice()      | sampleSize ≤ 0                                    | IllegalArgumentException
-    sample()      | sampleSize ≤ 0                                    | IllegalArgumentException
+    choice()      | sampleSize < 0                                    | IllegalArgumentException
+                  | sampleSize = 0                                    | accepted, yields nothing
+    sample()      | sampleSize < 0                                    | IllegalArgumentException
+                  | sampleSize = 0                                    | accepted, yields nothing
                   | sampleSize > count()                              | IllegalArgumentException
     count()       | none (always valid)                               | -
     */
@@ -86,9 +88,8 @@ class MultisetCombinationBuilderTest {
         // Valid sample size
         assertNotNull(builder.choice(3, TestBase.random));
 
-        // sampleSize <= 0
-        assertThrows(IllegalArgumentException.class, () ->
-                builder.choice(0, TestBase.random));
+        // Zero is accepted; negative sizes are invalid.
+        assertTrue(builder.choice(0, TestBase.random).stream().toList().isEmpty());
         assertThrows(IllegalArgumentException.class, () ->
                 builder.choice(-1, TestBase.random));
 
@@ -100,9 +101,8 @@ class MultisetCombinationBuilderTest {
         // Valid sample size
         assertNotNull(builder.sample(3, TestBase.random));
 
-        // sampleSize <= 0
-        assertThrows(IllegalArgumentException.class, () ->
-                builder.sample(0, TestBase.random));
+        // Zero is accepted; negative sizes are invalid.
+        assertTrue(builder.sample(0, TestBase.random).stream().toList().isEmpty());
         assertThrows(IllegalArgumentException.class, () ->
                 builder.sample(-1, TestBase.random));
 
@@ -110,6 +110,19 @@ class MultisetCombinationBuilderTest {
         int tooLarge = builder.count().intValue() + 1;
         assertThrows(IllegalArgumentException.class, () ->
                 builder.sample(tooLarge, TestBase.random));
+    }
+
+    @Test
+    void emptyDomainAcceptsZeroSizeSamplingOnly() {
+        var oneAvailable = new LinkedHashMap<String, Integer>();
+        oneAvailable.put("A", 1);
+        var emptyDomain = combinationsBuilder.multiset(oneAvailable, 2);
+
+        assertEquals(BigInteger.ZERO, emptyDomain.count());
+        assertTrue(emptyDomain.choice(0, TestBase.random).stream().toList().isEmpty());
+        assertTrue(emptyDomain.sample(0, TestBase.random).stream().toList().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> emptyDomain.choice(1, TestBase.random));
+        assertThrows(IllegalArgumentException.class, () -> emptyDomain.sample(1, TestBase.random));
     }
 
     @Test

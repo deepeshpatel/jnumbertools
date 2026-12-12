@@ -36,12 +36,14 @@ class SubsetBuilderTest {
                   | count() = 0 and start ≥ 0                         | accepted, yields nothing
     byRanks()     | null ranks                                        | IllegalArgumentException
                   | rank < 0 or ≥ count()                             | IllegalArgumentException (lazily, on iteration)
-    choice()      | sampleSize ≤ 0                                    | IllegalArgumentException
-                  | count() = 0                                       | IllegalArgumentException
+    choice()      | sampleSize < 0                                    | IllegalArgumentException
+                  | sampleSize = 0                                    | accepted, yields nothing
+                  | count() = 0 and sampleSize > 0                   | IllegalArgumentException
                   | sampleSize > count() (count > 0)                  | accepted (with replacement)
                   | null random                                       | NullPointerException
-    sample()      | sampleSize ≤ 0                                    | IllegalArgumentException
-                  | sampleSize > count() (incl. count() = 0)          | IllegalArgumentException
+    sample()      | sampleSize < 0                                    | IllegalArgumentException
+                  | sampleSize = 0                                    | accepted, yields nothing
+                  | sampleSize > count()                              | IllegalArgumentException
                   | null random                                       | NullPointerException
     constructor   | null list / null element                          | NullPointerException
     */
@@ -340,10 +342,10 @@ class SubsetBuilderTest {
         var builder = Subset.of(elements).inRange(1, 2);                 // count = 6
         var emptyDomain = Subset.of(Collections.emptyList()).inRange(1, 2); // count = 0
 
-        // sampleSize <= 0
-        assertThrows(IllegalArgumentException.class, () -> builder.choice(0, TestBase.random));
+        // Zero-size requests are empty; negative sizes remain invalid.
+        assertTrue(builder.choice(0, TestBase.random).stream().toList().isEmpty());
         assertThrows(IllegalArgumentException.class, () -> builder.choice(-1, TestBase.random));
-        assertThrows(IllegalArgumentException.class, () -> builder.sample(0, TestBase.random));
+        assertTrue(builder.sample(0, TestBase.random).stream().toList().isEmpty());
         assertThrows(IllegalArgumentException.class, () -> builder.sample(-1, TestBase.random));
 
         // sample is without replacement: s > count is invalid, s == count is fine
@@ -440,6 +442,14 @@ class SubsetBuilderTest {
         assertFalse((Object) selector instanceof io.github.deepeshpatel.jnumbertools.generator.base.Builder);
         assertEquals(java.math.BigInteger.valueOf(1L << elements.size()), selector.all().count());
         assertEquals(selector.inRange(0, elements.size()).count(), selector.all().count());
+    }
+
+    @Test
+    void nonEmptySelectorExcludesTheEmptySubset() {
+        assertEquals(java.math.BigInteger.valueOf(7), Subset.of(elements).nonEmpty().count());
+        assertEquals(java.math.BigInteger.ZERO, Subset.of(List.<String>of()).nonEmpty().count());
+        assertTrue(Subset.of(elements).nonEmpty().lexOrder().stream()
+                .noneMatch(List::isEmpty));
     }
 
     @Test

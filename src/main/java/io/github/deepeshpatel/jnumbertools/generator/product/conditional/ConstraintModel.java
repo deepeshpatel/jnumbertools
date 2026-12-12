@@ -24,28 +24,23 @@ final class ConstraintModel {
     final PersistentRelationMap relations;
     final DimensionIndexes indexes;
     final List<MultiTriggerRule> multiRules;
+    final List<GuardRule> guards;
     private volatile Rows rows;
     private volatile DenseRows denseRows;
     private volatile boolean denseRowsInitialized;
     private volatile ConstraintPlan plan;
 
     ConstraintModel(List<List<?>> dimensions, PersistentRelationMap relations) {
-        this(dimensions, relations, new DimensionIndexes(dimensions), List.of());
+        this(dimensions, relations, new DimensionIndexes(dimensions), List.of(), List.of());
     }
 
     private ConstraintModel(List<List<?>> dimensions, PersistentRelationMap relations,
-                            DimensionIndexes indexes, List<MultiTriggerRule> multiRules) {
+                            DimensionIndexes indexes, List<MultiTriggerRule> multiRules, List<GuardRule> guards) {
         this.dimensions = dimensions;
         this.relations = relations;
         this.indexes = indexes;
         this.multiRules = multiRules;
-    }
-
-    ConstraintModel withDimension(List<?> dimension) {
-        List<List<?>> updated = new ArrayList<>(dimensions);
-        updated.add(dimension);
-        List<List<?>> extended = Collections.unmodifiableList(updated);
-        return new ConstraintModel(extended, relations, indexes.extendedTo(extended), multiRules);
+        this.guards = guards;
     }
 
     ConstraintModel withRule(int triggerDim, BitSet triggerValues, int targetDim, BitSet allowedTargets) {
@@ -67,7 +62,7 @@ final class ConstraintModel {
         if (newLinkedPair) {
             ConstraintGraph.checkLoopBlocks(dimensions, updatedRelations.keySet(), multiRules);
         }
-        return new ConstraintModel(dimensions, updatedRelations, indexes, multiRules);
+        return new ConstraintModel(dimensions, updatedRelations, indexes, multiRules, guards);
     }
 
     /**
@@ -82,7 +77,15 @@ final class ConstraintModel {
         rules.add(rule);
         List<MultiTriggerRule> updated = Collections.unmodifiableList(rules);
         ConstraintGraph.checkLoopBlocks(dimensions, relations.keySet(), updated);
-        return new ConstraintModel(dimensions, relations, indexes, updated);
+        return new ConstraintModel(dimensions, relations, indexes, updated, guards);
+    }
+
+    /** Adds an uncompiled Lambda rule to the model for lazy traversal-time evaluation. */
+    ConstraintModel withGuard(GuardRule rule) {
+        List<GuardRule> updated = new ArrayList<>(guards);
+        updated.add(rule);
+        return new ConstraintModel(dimensions, relations, indexes, multiRules,
+                Collections.unmodifiableList(updated));
     }
 
     /** Checks a multi-trigger implication once every dimension in its scope has been assigned. */

@@ -13,23 +13,35 @@ public final class Unrank {
 
     private Unrank() { }
 
-    /** Returns permutation and derangement unranking operations. */
+    /** Returns a builder for unranking permutations and derangements.
+     * @return unranking builder with a new calculator
+     */
 
     public static PermutationUnrankOfBuilder permutation() {
         return new PermutationUnrankOfBuilder(new Calculator());
     }
 
-    /** Returns permutation and derangement unranking operations using a shared calculator. */
+    /** Returns a builder for unranking permutations and derangements using a shared calculator.
+     * @param sharedCalculator calculator whose combinatorial caches are reused
+     * @return permutation and derangement unranking builder
+     * @throws NullPointerException if sharedCalculator is null
+     */
     public static PermutationUnrankOfBuilder permutation(Calculator sharedCalculator) {
         return new PermutationUnrankOfBuilder(sharedCalculator);
     }
 
-    /** Returns unranking operations for combinations. */
+    /** Returns a builder for unranking combinations.
+     * @return combination unranking builder with a new calculator
+     */
     public static CombinationUnrankOfBuilder combination() {
         return new CombinationUnrankOfBuilder(new Calculator());
     }
 
-    /** Returns combination unranking operations using a shared calculator. */
+    /** Returns a builder for unranking combinations using a shared calculator.
+     * @param sharedCalculator calculator whose combinatorial caches are reused
+     * @return combination unranking builder
+     * @throws NullPointerException if sharedCalculator is null
+     */
     public static CombinationUnrankOfBuilder combination(Calculator sharedCalculator) {
         return new CombinationUnrankOfBuilder(sharedCalculator);
     }

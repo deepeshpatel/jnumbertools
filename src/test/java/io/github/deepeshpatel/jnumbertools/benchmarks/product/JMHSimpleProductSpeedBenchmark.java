@@ -76,7 +76,7 @@ public class JMHSimpleProductSpeedBenchmark {
          * Build the JNumberTools product once.
          * Builder construction is not part of the measured operation.
          */
-        var builder = Product.simple(a,b,c,d);
+        var builder = Product.simple(new List<?>[]{a,b,c,d});
         libraryProduct = () -> builder.lexOrder().stream();
 
         verifyCorrectness();

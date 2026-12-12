@@ -5,6 +5,8 @@
 package io.github.deepeshpatel.jnumbertools.generator.product.conditional;
 
 import io.github.deepeshpatel.jnumbertools.entrypoint.Product;
+import io.github.deepeshpatel.jnumbertools.datastructure.Tuple2;
+import io.github.deepeshpatel.jnumbertools.datastructure.Tuple3;
 
 import org.junit.jupiter.api.Test;
 import java.math.BigInteger;
@@ -25,7 +27,7 @@ class LambdaConditionalProductBuilderTest {
         List<Integer> values=List.of(1,2,3,4,5,6);
         var product=Product.conditional(values).withLambda(values).when(v->v%2==0).when(v->v<5);
         assertEquals(BigInteger.valueOf(2),product.count());
-        assertEquals(List.of(List.of(2),List.of(4)),product.anyOrder().stream().toList());
+        assertEquals(List.of(2, 4), product.anyOrder().stream().toList());
     }
 
     @Test
@@ -148,6 +150,70 @@ class LambdaConditionalProductBuilderTest {
         assertEquals(BigInteger.valueOf(4_950L).multiply(BigInteger.valueOf(1_000_000L)),product.count());
     }
 
+
+    @Test
+    void interpretedFallbackPreservesCompiledRulesAndIteratorContract() {
+        List<Integer> x = range(1001);
+        List<Integer> y = range(1000);
+        var product = Product.conditional(x, y)
+                .when(x).is(0).then(y).is(0)
+                .withLambda().when(values -> values[0].equals(0) && values[1].equals(0),
+                        ProbeLimitFallback.INTERPRETED);
+
+        var iterator = product.anyOrder().iterator();
+        assertTrue(iterator.hasNext());
+        assertTrue(iterator.hasNext());
+        assertEquals(List.of(0, 0), iterator.next());
+        assertFalse(iterator.hasNext());
+        assertFalse(iterator.hasNext());
+        assertThrows(java.util.NoSuchElementException.class, iterator::next);
+        assertEquals(List.of(List.of(0, 0)), product.lexOrder().stream().toList());
+        assertFalse(product.isEmpty());
+        assertThrows(UnsupportedOperationException.class, product::count);
+        assertThrows(UnsupportedOperationException.class, () -> product.byRanks(List.of(BigInteger.ZERO)));
+        assertThrows(UnsupportedOperationException.class,
+                () -> product.lexOrderMth(BigInteger.ONE, BigInteger.ZERO));
+        assertThrows(UnsupportedOperationException.class, () -> product.choice(1, new java.util.Random(1)));
+        assertThrows(UnsupportedOperationException.class, () -> product.sample(1, new java.util.Random(1)));
+    }
+
+    @Test
+    void interpretedFallbackSupportsMultipleGuardsAndEmptyProducts() {
+        List<Integer> x = range(1001);
+        List<Integer> y = range(1000);
+        var product = Product.conditional(x, y).withLambda()
+                .when(values -> (Integer) values[0] == 0, ProbeLimitFallback.INTERPRETED)
+                .when(values -> (Integer) values[1] == 0, ProbeLimitFallback.INTERPRETED);
+        assertEquals(List.of(List.of(0, 0)), product.anyOrder().stream().toList());
+
+        var empty = Product.conditional(x, y).withLambda()
+                .when(values -> false, ProbeLimitFallback.INTERPRETED);
+        assertTrue(empty.isEmpty());
+        assertFalse(empty.anyOrder().iterator().hasNext());
+        assertFalse(empty.lexOrder().iterator().hasNext());
+    }
+
+    @Test
+    void defaultProbeLimitPolicyUsesInterpretedFallback() {
+        List<Integer> x = range(1001);
+        List<Integer> y = range(1000);
+        var product = Product.conditional(x, y).withLambda()
+                .when(values -> (Integer) values[0] == 0 && (Integer) values[1] == 0);
+
+        assertEquals(List.of(List.of(0, 0)), product.lexOrder().stream().toList());
+        assertFalse(product.isEmpty());
+        assertThrows(UnsupportedOperationException.class, product::count);
+    }
+
+    @Test
+    void throwCanBeRequestedExplicitlyWhenProbeLimitIsExceeded() {
+        List<Integer> x = range(1001);
+        List<Integer> y = range(1000);
+        assertThrows(IllegalArgumentException.class,
+                () -> Product.conditional(x, y).withLambda()
+                        .when(values -> true, ProbeLimitFallback.THROW));
+    }
+
     // ── scoped rules keep the builder's type, so typed and scoped rules can be mixed in any order ──
 
     private static List<Integer> range(int size) {
@@ -173,12 +239,11 @@ class LambdaConditionalProductBuilderTest {
     }
 
     @Test
-    void aScopedRuleOnAThreeDimensionBuilderCanStillAppendADimension() {
+    void aScopedRuleAndFullTupleRuleWorkWithPredeclaredDimensions() {
         List<Integer> a=range(3), b=range(3), c=range(3), d=range(3);
 
-        var product=Product.conditional(a,b,c).withLambda(a,b,c)
+        var product=Product.conditional(a,b,c,d).withLambda(a,b,c,d)
                 .when(a,b).matches((x,y)->x!=y)
-                .and(d)                                                         // typed and(...) is still available
                 .when((x,y,z,w)->x+w<=z+2);
 
         long expected=0;
@@ -237,15 +302,15 @@ class LambdaConditionalProductBuilderTest {
     // ── the probe limit ───────────────────────────────────────────────────────────────────────────
 
     @Test
-    void aFullTupleRuleOverTooManyCombinationsPointsToTheScopedForm() {
+    void aFullTupleRuleOverTooManyCombinationsUsesInterpretedFallbackByDefault() {
         List<Integer> a=range(101), b=range(101), c=range(101);     // 101^3 = 1,030,301 probes > 1,000,000
 
-        var typed=Product.conditional(a,b,c).withLambda(a,b,c);
-        var e=assertThrows(IllegalArgumentException.class,()->typed.when((x,y,z)->true));
+        var product=Product.conditional(a,b,c).withLambda(a,b,c)
+                .when((x,y,z)->x==0 && y==0 && z==0);
 
-        assertTrue(e.getMessage().contains("1030301"),e.getMessage());
-        assertTrue(e.getMessage().contains("1000000"),e.getMessage());
-        assertTrue(e.getMessage().contains("matches(predicate)"),e.getMessage());
+        assertEquals(List.of(new Tuple3<>(0,0,0)),product.lexOrder().stream().toList());
+        assertFalse(product.isEmpty());
+        assertThrows(UnsupportedOperationException.class,product::count);
     }
 
     @Test
@@ -254,6 +319,18 @@ class LambdaConditionalProductBuilderTest {
 
         var product=Product.conditional(a,b,c).withLambda(a,b,c).when(a,b).matches((x,y)->x<=y);
         assertEquals(BigInteger.valueOf(5151L*101),product.count());      // 5151 pairs with x <= y, times 101 values of c
+    }
+
+    @Test
+    void anOverLimitScopedRuleUsesInterpretedFallbackByDefault() {
+        List<Integer> a=range(101), b=range(101), c=range(101);
+
+        var product=Product.conditional(a,b,c).withLambda(a,b,c)
+                .when(a,b,c).matches((x,y,z)->x==0 && y==0 && z==0);
+
+        assertEquals(List.of(new Tuple3<>(0,0,0)),product.lexOrder().stream().toList());
+        assertFalse(product.isEmpty());
+        assertThrows(UnsupportedOperationException.class,product::count);
     }
 
     // ── parallel streams ──────────────────────────────────────────────────────────────────────────
@@ -291,10 +368,10 @@ class LambdaConditionalProductBuilderTest {
         var product = Product.conditional(a, b, c).withLambda(a, b, c)
                 .when(a, b).matches((x, y) -> x != 0 || y != 0);
 
-        List<List<Object>> expected = List.of(
-                List.of(0, 1, 0), List.of(0, 1, 1),
-                List.of(1, 0, 0), List.of(1, 0, 1),
-                List.of(1, 1, 0), List.of(1, 1, 1));
+        List<Tuple3<Integer, Integer, Integer>> expected = List.of(
+                new Tuple3<>(0, 1, 0), new Tuple3<>(0, 1, 1),
+                new Tuple3<>(1, 0, 0), new Tuple3<>(1, 0, 1),
+                new Tuple3<>(1, 1, 0), new Tuple3<>(1, 1, 1));
 
         assertEquals(expected, product.lexOrder().stream().toList());
         assertEquals(List.of(expected.get(0), expected.get(3), expected.get(5)),
@@ -303,9 +380,70 @@ class LambdaConditionalProductBuilderTest {
         assertEquals(expected, product.lexOrder(LexOrderStrategy.ADAPTIVE, 100).stream().toList());
         assertEquals(2, product.lexOrderMth(BigInteger.valueOf(3), BigInteger.ZERO).stream().count());
         assertEquals(4, product.choice(4, new java.util.Random(42)).stream().count());
-        List<List<Object>> sample = product.sample(4, new java.util.Random(42)).stream().toList();
+        List<Tuple3<Integer, Integer, Integer>> sample = product.sample(4, new java.util.Random(42)).stream().toList();
         assertEquals(4, sample.size());
         assertEquals(4, new java.util.HashSet<>(sample).size());
     }
 
+
+
+    @Test
+    void scopedFourDimensionPredicateUsesTheFourSelectedValues() {
+        List<Integer> a = range(2), b = range(2), c = range(2);
+        List<Integer> d = range(2), e = range(2), f = range(2);
+        var product = Product.conditional(a, b, c, d, e, f).withLambda()
+                .when(a, b, c, d).matches((v1, v2, v3, v4) -> v1 + v2 + v3 + v4 >= 3);
+
+        assertEquals(BigInteger.valueOf(20), product.count());
+        assertEquals(20, product.anyOrder().stream().count());
+    }
+
+    @Test
+    void scopedFiveDimensionPredicateUsesTheFiveSelectedValues() {
+        List<Integer> a = range(2), b = range(2), c = range(2);
+        List<Integer> d = range(2), e = range(2), f = range(2);
+        var product = Product.conditional(a, b, c, d, e, f).withLambda()
+                .when(a, b, c, d, e).matches((v1, v2, v3, v4, v5) -> v1 + v2 + v3 + v4 + v5 >= 4);
+
+        assertEquals(BigInteger.valueOf(12), product.count());
+        assertEquals(12, product.anyOrder().stream().count());
+    }
+
+    @Test
+    void emptyAntecedentDimensionShortCircuitsBeforeProbeLimitCalculation() {
+        List<Integer> a = range(1001);
+        List<Integer> empty = List.of();
+        List<Integer> target = range(1000);
+
+        var product = Product.conditional(a, empty, target).withLambda()
+                .when(new List<?>[]{a, empty, target}).matches(values -> {
+                    fail("An empty antecedent dimension must require no predicate probes");
+                    return true;
+                });
+
+        assertEquals(BigInteger.ZERO, product.count());
+        assertTrue(product.isEmpty());
+    }
+
+    @Test
+    void choiceUsesBothSidesOfTheRejectionSamplingThreshold() {
+        List<Integer> two = List.of(0, 1);
+        var atThreshold = Product.conditional(two, two).withLambda(two, two)
+                .when((x, y) -> x == 0 && y == 0);
+
+        List<Integer> three = List.of(0, 1, 2);
+        var belowThreshold = Product.conditional(three, three).withLambda(three, three)
+                .when((x, y) -> x == 0 && y == 0);
+
+        // Exactly 25% uses rejection sampling; 1/9 uses rank-based selection.
+        assertEquals(BigInteger.ONE, atThreshold.count());
+        List<?> atThresholdChoices = atThreshold.choice(20, new java.util.Random(42)).stream().toList();
+        assertEquals(20, atThresholdChoices.size());
+        assertTrue(atThresholdChoices.stream().allMatch(tuple -> tuple.equals(new Tuple2<>(0, 0))));
+
+        assertEquals(BigInteger.ONE, belowThreshold.count());
+        List<?> belowThresholdChoices = belowThreshold.choice(20, new java.util.Random(42)).stream().toList();
+        assertEquals(20, belowThresholdChoices.size());
+        assertTrue(belowThresholdChoices.stream().allMatch(tuple -> tuple.equals(new Tuple2<>(0, 0))));
+    }
 }

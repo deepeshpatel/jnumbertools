@@ -5,6 +5,7 @@
 package io.github.deepeshpatel.jnumbertools.base;
 
 import io.github.deepeshpatel.jnumbertools.datastructure.Calculator;
+import io.github.deepeshpatel.jnumbertools.datastructure.Tuple2;
 import io.github.deepeshpatel.jnumbertools.entrypoint.Product;
 import org.junit.jupiter.api.Test;
 
@@ -32,9 +33,9 @@ class ProductTest {
         Calculator calculator = new Calculator();
 
         var defaultCalculatorProduct = Product.constrained()
-                .ofDistinct(2, values);
+                .distinct(2, values);
         var sharedCalculatorProduct = Product.constrained(calculator)
-                .ofDistinct(2, values);
+                .distinct(2, values);
 
         assertEquals(BigInteger.valueOf(3), defaultCalculatorProduct.count());
         assertEquals(BigInteger.valueOf(3), sharedCalculatorProduct.count());
@@ -79,9 +80,9 @@ class ProductTest {
 
         assertEquals(BigInteger.valueOf(3), product.count());
         assertEquals(List.of(
-                List.of("Windows", "Chrome"),
-                List.of("Windows", "Firefox"),
-                List.of("Linux", "Firefox")
+                new Tuple2<>("Windows", "Chrome"),
+                new Tuple2<>("Windows", "Firefox"),
+                new Tuple2<>("Linux", "Firefox")
         ), product.lexOrder().stream().toList());
     }
 

@@ -24,6 +24,9 @@ public final class UniquePermutationLexIndicesIterator implements Iterator<int[]
         this.exhausted = (size == 0);
     }
 
+    /** Creates an iterator beginning with a defensive copy of the supplied permutation.
+     * @param startingPermutation initial permutation of indices; {@code null} is treated as empty
+     */
     public UniquePermutationLexIndicesIterator(int[] startingPermutation) {
         // Defensive copy to prevent caller from mutating our internal state
         if (startingPermutation != null) {

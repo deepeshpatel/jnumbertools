@@ -142,7 +142,7 @@ class MultisetPermutationByRanksTest {
         void shouldThrowExceptionForInvalidSampleSize() {
             var options = new LinkedHashMap<>(Map.of("A", 1, "B", 1));
             var permBuilder = Permutation.multiset(options);
-            assertThrows(IllegalArgumentException.class, () -> permBuilder.sample(0, TestBase.random), "Sample size of 0 should throw exception");
+            assertTrue(permBuilder.sample(0, TestBase.random).stream().toList().isEmpty());
             assertThrows(IllegalArgumentException.class, () -> permBuilder.sample(3, TestBase.random), "Sample size exceeding total permutations should throw exception");
         }
     }
@@ -166,7 +166,7 @@ class MultisetPermutationByRanksTest {
         void shouldThrowExceptionForInvalidChoiceSize() {
             var options = new LinkedHashMap<>(Map.of("A", 1, "B", 1));
             var permBuilder = Permutation.multiset(options);
-            assertThrows(IllegalArgumentException.class, () -> permBuilder.choice(0, TestBase.random), "Choice size of 0 should throw exception");
+            assertTrue(permBuilder.choice(0, TestBase.random).stream().toList().isEmpty());
         }
     }
 

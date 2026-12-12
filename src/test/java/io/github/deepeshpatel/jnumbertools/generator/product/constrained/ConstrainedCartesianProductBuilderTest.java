@@ -20,10 +20,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests for the constrained Cartesian product builder:
- * <pre>{@code Product.constrained().ofDistinct(qty, list)
- *                     .andDistinct(qty, list)
- *                     .andMultiSelect(qty, list)
- *                     .andInRange(min, max, list)
+ * <pre>{@code Product.constrained().distinct(qty, list)
+ *                     .distinct(qty, list)
+ *                     .multiSelect(qty, list)
+ *                     .inRange(min, max, list)
  * }</pre>
  *
  * Each dimension can pick a fixed number of <i>distinct</i> elements, a fixed
@@ -48,11 +48,11 @@ class ConstrainedCartesianProductBuilderTest {
         @Test
         @DisplayName("Pizza builder: count() agrees with stream().count()")
         void builderCountMatchesStreamCount() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese)
-                    .andMultiSelect(2, sauce)
-                    .andInRange(1, 5, toppings);
-            var list = product.lexOrder().stream().toList();
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese)
+                    .multiSelect(2, sauce)
+                    .inRange(1, 5, toppings);
+            var list = product.toUntyped().lexOrder().stream().toList();
             assertEquals(product.count().longValue(), list.size());
         }
     }
@@ -67,9 +67,9 @@ class ConstrainedCartesianProductBuilderTest {
         @Test
         @DisplayName("Single distinct dimension, qty=0, empty list: count=1, [[]]")
         void singleEmptyZeroQty() {
-            var b = Product.constrained().ofDistinct(0, Collections.emptyList());
+            var b = Product.constrained().distinct(0, Collections.emptyList());
             assertEquals(BigInteger.ONE, b.count());
-            var result = b.lexOrder().stream().toList();
+            var result = b.toUntyped().lexOrder().stream().toList();
             assertEquals(1, result.size());
             assertEquals(List.of(), result.get(0));
         }
@@ -77,29 +77,29 @@ class ConstrainedCartesianProductBuilderTest {
         @Test
         @DisplayName("Single distinct dimension, qty>0, empty list: count=0, []")
         void singleEmptyPositiveQty() {
-            var b = Product.constrained().ofDistinct(2, Collections.emptyList());
+            var b = Product.constrained().distinct(2, Collections.emptyList());
             assertEquals(BigInteger.ZERO, b.count());
-            assertTrue(b.lexOrder().stream().toList().isEmpty());
+            assertTrue(b.toUntyped().lexOrder().stream().toList().isEmpty());
         }
 
         @Test
         @DisplayName("Any empty distinct dimension with qty>0 makes whole product empty")
         void anyEmptyDistinctMakesWholeEmpty() {
-            var b = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, Collections.emptyList())
-                    .andMultiSelect(2, sauce);
+            var b = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, Collections.emptyList())
+                    .multiSelect(2, sauce);
             assertEquals(BigInteger.ZERO, b.count());
-            assertTrue(b.lexOrder().stream().toList().isEmpty());
+            assertTrue(b.toUntyped().lexOrder().stream().toList().isEmpty());
         }
 
         @Test
         @DisplayName("All-empty dimensions with all qty=0: single empty tuple")
         void allEmptyZeroQty() {
-            var b = Product.constrained().ofDistinct(0, Collections.emptyList())
-                    .andDistinct(0, Collections.emptyList())
-                    .andMultiSelect(0, Collections.emptyList());
+            var b = Product.constrained().distinct(0, Collections.emptyList())
+                    .distinct(0, Collections.emptyList())
+                    .multiSelect(0, Collections.emptyList());
             assertEquals(BigInteger.ONE, b.count());
-            var result = b.lexOrder().stream().toList();
+            var result = b.toUntyped().lexOrder().stream().toList();
             assertEquals(1, result.size());
             assertEquals(List.of(), result.get(0));
         }
@@ -115,11 +115,11 @@ class ConstrainedCartesianProductBuilderTest {
         @Test
         @DisplayName("Specific indices in the pizza product match known tuples")
         void specificIndicesAreCorrect() {
-            var product = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese)
-                    .andMultiSelect(2, sauce)
-                    .andInRange(1, 5, toppings);
-            var list = product.lexOrder().stream().toList();
+            var product = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese)
+                    .multiSelect(2, sauce)
+                    .inRange(1, 5, toppings);
+            var list = product.toUntyped().lexOrder().stream().toList();
             assertEquals(product.count().longValue(), list.size());
 
             assertEquals(
@@ -156,11 +156,11 @@ class ConstrainedCartesianProductBuilderTest {
         @Test
         @DisplayName("Multiple stream() calls produce equal results")
         void multipleStreamCallsAreEqual() {
-            var p = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese)
-                    .andMultiSelect(2, sauce)
-                    .andInRange(1, 5, toppings)
-                    .lexOrder();
+            var p = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese)
+                    .multiSelect(2, sauce)
+                    .inRange(1, 5, toppings)
+                    .toUntyped().lexOrder();
             var list1 = p.stream().toList();
             var list2 = p.stream().toList();
             assertIterableEquals(list1, list2);
@@ -169,11 +169,11 @@ class ConstrainedCartesianProductBuilderTest {
         @Test
         @DisplayName("Inner lists are immutable")
         void innerListsAreImmutable() {
-            var results = Product.constrained().ofDistinct(1, pizzaBase)
-                    .andDistinct(2, cheese)
-                    .andMultiSelect(2, sauce)
-                    .andInRange(1, 5, toppings)
-                    .lexOrder().stream().toList();
+            var results = Product.constrained().distinct(1, pizzaBase)
+                    .distinct(2, cheese)
+                    .multiSelect(2, sauce)
+                    .inRange(1, 5, toppings)
+                    .toUntyped().lexOrder().stream().toList();
             assertThrows(UnsupportedOperationException.class, () -> results.get(0).add("X"));
         }
     }
@@ -189,11 +189,11 @@ class ConstrainedCartesianProductBuilderTest {
         // × inRange(1..5, 7) toppings
         var bigToppings = of("tomato", "capsicum", "onion", "paneer", "corn", "olive", "jalapeno");
         var bigCheese   = of("Ricotta", "Mozzarella", "Cheddar", "Parmesan", "Feta");
-        var product = Product.constrained().ofDistinct(1, pizzaBase)
-                .andDistinct(2, bigCheese)
-                .andMultiSelect(3, sauce)
-                .andInRange(1, 5, bigToppings);
-        long streamCount = product.lexOrder().stream().count();
+        var product = Product.constrained().distinct(1, pizzaBase)
+                .distinct(2, bigCheese)
+                .multiSelect(3, sauce)
+                .inRange(1, 5, bigToppings);
+        long streamCount = product.toUntyped().lexOrder().stream().count();
         assertEquals(product.count().longValue(), streamCount);
     }
 }

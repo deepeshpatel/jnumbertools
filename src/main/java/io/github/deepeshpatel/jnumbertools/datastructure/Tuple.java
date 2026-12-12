@@ -4,7 +4,6 @@
  */
 package io.github.deepeshpatel.jnumbertools.datastructure;
 
-import java.io.Serializable;
 import java.util.AbstractList;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
@@ -21,7 +20,7 @@ import java.util.RandomAccess;
  * </p>
  *
  * <p>This class is immutable provided the wrapped array is never modified afterwards (see {@link #wrap}).
- * It is {@link Serializable} when its elements are, like the lists it replaces.</p>
+ * It does not implement {@link java.io.Serializable}.</p>
  *
  * @param <E> the element type
  * @author Deepesh Patel

@@ -139,8 +139,8 @@ import java.util.Random;
  * <pre>
  * // Subsets can be used as dimensions in constrained Cartesian products
  * 
- * Product.constrained().ofDistinct(1, "X", "Y")
- *   .andInRange(1, 2, List.of("A", "B", "C"))  // Subsets as a dimension
+ * Product.constrained().distinct(1, "X", "Y")
+ *   .inRange(1, 2, List.of("A", "B", "C"))  // Subsets as a dimension
  *   .lexOrder()
  *   .forEach(System.out::println);
  * </pre>

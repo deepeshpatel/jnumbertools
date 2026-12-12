@@ -149,10 +149,11 @@ public final class KPermutationBuilder<T> implements Builder<T> {
      * This is equivalent to generating sampleSize random ranks in [0, ⁿPₖ) with replacement.
      * </p>
      *
-     * @param sampleSize the number of permutations to generate (must be > 0)
+     * @param sampleSize the number of permutations to generate (must be ≥ 0)
      * @param random the random generator to use
      * @return a generator producing random k-permutations (duplicates allowed)
-     * @throws IllegalArgumentException if sampleSize ≤ 0 or random is null
+     * @throws IllegalArgumentException if {@code sampleSize < 0}
+     * @throws NullPointerException if random is null
      */
     @Override
     public KPermutationByRanks<T> choice(int sampleSize, Random random) {
@@ -167,10 +168,11 @@ public final class KPermutationBuilder<T> implements Builder<T> {
      * The total number of k-permutations is Pₙ,ₖ = n!/(n−k)!.
      * </p>
      *
-     * @param sampleSize the number of permutations to generate; must be positive and ≤ Pₙ,ₖ
+     * @param sampleSize the number of permutations to generate; must be non-negative and ≤ Pₙ,ₖ
      * @param random the random generator to use
      * @return a {@link KPermutationByRanks} instance for random sampling without replacement
-     * @throws IllegalArgumentException if sampleSize is not positive or exceeds Pₙ,ₖ or random is null
+     * @throws IllegalArgumentException if sampleSize is negative or exceeds Pₙ,ₖ
+     * @throws NullPointerException if random is null
      */
     @Override
     public KPermutationByRanks<T> sample(int sampleSize, Random random) {

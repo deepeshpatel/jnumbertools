@@ -5,6 +5,7 @@
 package io.github.deepeshpatel.jnumbertools.generator.product.conditional;
 
 import io.github.deepeshpatel.jnumbertools.entrypoint.Product;
+import io.github.deepeshpatel.jnumbertools.datastructure.Tuple3;
 
 import org.junit.jupiter.api.Test;
 
@@ -15,18 +16,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ConditionalProductMultiListTest {
 
     @Test
-    void multipleListOverloadMatchesAndChaining() {
+    void pairwiseRulesKeepTheTypedTupleResult() {
         List<String> a = List.of("a0", "a1");
         List<String> b = List.of("b0", "b1");
         List<String> c = List.of("c0", "c1");
 
-        var overloaded = Product.conditional(a, b, c)
-                .when(a).is("a1").then(c).is("c1");
-        var chained = Product.conditional(a)
-                .and(b).and(c)
+        var product = Product.conditional(a, b, c)
                 .when(a).is("a1").then(c).is("c1");
 
-        assertEquals(chained.count(), overloaded.count());
-        assertEquals(chained.lexOrder().stream().toList(), overloaded.lexOrder().stream().toList());
+        assertEquals(List.of(
+                new Tuple3<>("a0", "b0", "c0"),
+                new Tuple3<>("a0", "b0", "c1"),
+                new Tuple3<>("a0", "b1", "c0"),
+                new Tuple3<>("a0", "b1", "c1"),
+                new Tuple3<>("a1", "b0", "c1"),
+                new Tuple3<>("a1", "b1", "c1")
+        ), product.lexOrder().stream().toList());
     }
 }

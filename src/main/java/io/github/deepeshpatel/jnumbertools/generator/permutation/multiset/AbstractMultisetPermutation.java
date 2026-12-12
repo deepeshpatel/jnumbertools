@@ -35,9 +35,13 @@ import java.util.stream.StreamSupport;
  */
 public abstract class AbstractMultisetPermutation<T> implements StreamableIterable<T> {
 
+    /** Distinct multiset elements in insertion order. */
     protected final List<T> elements;
+    /** Multiplicity of each corresponding element in {@link #elements}. */
     protected final int[] frequencies;
+    /** Total number of elements across all multiplicities. */
     protected final int totalLength;
+    /** Calculator used for multinomial coefficient calculations. */
     protected final Calculator calculator;
 
     /**

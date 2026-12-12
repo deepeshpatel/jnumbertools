@@ -13,6 +13,10 @@ import java.util.*;
  * @author Deepesh Patel
  */
 public class Util {
+
+    /** Creates a utility instance. */
+    public Util() { }
+
     /**
      * Returns an iterator over a collection that contains a single element: an empty list.
      * <p>
@@ -30,6 +34,11 @@ public class Util {
         return Collections.singletonList(Collections.<E>emptyList()).iterator();
     }
 
+    /** Returns an iterator containing exactly one empty map.
+     * @param <K> map key type
+     * @param <V> map value type
+     * @return iterator over a singleton empty map
+     */
     public static <K,V> Iterator<Map<K,V>> emptyMapIterator() {
         // Note: Do not replace this with Collections.emptyIterator().
         // This iterator returns a list containing an empty map (size is 1),
@@ -54,6 +63,10 @@ public class Util {
         return converted;
     }
 
+    /** Validates that an input dimension is non-null; an empty dimension is permitted.
+     * @param elements dimension values
+     * @throws NullPointerException if elements is null
+     */
     public static void validateInput(List<?> elements) {
         if(elements == null) {
             String error = "elements should not be null for combinatorics generators to work." +
@@ -62,12 +75,22 @@ public class Util {
         }
     }
 
+    /** Validates that an integer parameter is non-negative.
+     * @param n value to validate
+     * @param varName parameter name used in the exception message
+     * @throws IllegalArgumentException if n is negative
+     */
     public static void validateNotNegative(int n, String varName) {
         if(n < 0) {
             throw new IllegalArgumentException(varName + " must be ≥ 0");
         }
     }
 
+    /** Validates that a multiset map and its frequencies are non-null and non-negative.
+     * @param options ordered map of elements to frequencies
+     * @throws NullPointerException if options is null
+     * @throws IllegalArgumentException if any frequency is negative
+     */
     public static void validateMapOptions(LinkedHashMap<?, Integer> options) {
         String message = "Options must be non-null, and contain frequencies ≥ 0";
         if(options == null) {
@@ -78,6 +101,12 @@ public class Util {
         }
     }
 
+    /** Validates a multiset map and the requested selection size.
+     * @param options ordered map of elements to frequencies
+     * @param r selection size
+     * @throws NullPointerException if options is null
+     * @throws IllegalArgumentException if a frequency or r is negative
+     */
     public static void validateMapOptions(LinkedHashMap<?, Integer> options, int r) {
         validateMapOptions(options);
         if (r < 0) {
@@ -85,6 +114,11 @@ public class Util {
         }
     }
 
+    /** Validates that both combinatorial parameters are non-negative.
+     * @param n population size
+     * @param k selection size
+     * @throws IllegalArgumentException if n or k is negative
+     */
     public static void validateNK(int n, int k) {
         if (n < 0 || k < 0) {
             throw new IllegalArgumentException(
@@ -175,8 +209,9 @@ public class Util {
      *
      * <p>Rules (matching the rule-book):
      * <ul>
-     *   <li>{@code sampleSize ≤ 0} → {@code IllegalArgumentException} (both modes)</li>
-     *   <li>{@code random == null} → {@code IllegalArgumentException} (both modes)</li>
+     *   <li>{@code sampleSize < 0} → {@code IllegalArgumentException}</li>
+     *   <li>{@code random == null} → {@code NullPointerException}</li>
+     *   <li>a positive sample requested from an empty domain → {@code IllegalArgumentException}</li>
      *   <li>{@code !withReplacement && sampleSize > count} → {@code IllegalArgumentException}
      *       (sample is without replacement; choice allows duplicates so no upper bound)</li>
      * </ul>
@@ -190,12 +225,14 @@ public class Util {
      */
     public static void validateSampleParams(int sampleSize, Random random,
                                             boolean withReplacement, BigInteger count) {
-        if (sampleSize <= 0) {
-            throw new IllegalArgumentException(
-                    "Sample size must be > 0, but was: " + sampleSize);
+        if (sampleSize < 0) {
+            throw new IllegalArgumentException("Sample size must be non-negative");
         }
         if (random == null) {
-            throw new IllegalArgumentException("Random generator must not be null");
+            throw new NullPointerException("Random generator must not be null");
+        }
+        if (sampleSize > 0 && count.signum() == 0) {
+            throw new IllegalArgumentException("Cannot sample from an empty domain");
         }
         if (!withReplacement && BigInteger.valueOf(sampleSize).compareTo(count) > 0) {
             throw new IllegalArgumentException(
@@ -204,6 +241,12 @@ public class Util {
         }
     }
 
+    /** Returns a mutable copy of the supplied list, rejecting null elements.
+     * @param <T> element type
+     * @param elements source elements
+     * @return a new list containing the same elements
+     * @throws NullPointerException if an element is null
+     */
     public static <T> List<T> copyOfNoNulls(List<T> elements) {
         List<T> copy = new ArrayList<>(elements.size());
         int index = 0;

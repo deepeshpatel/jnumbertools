@@ -63,8 +63,7 @@ class ConditionalProductRuleOrderTest {
     }
 
     private static ConditionalProductBuilder build(List<Rule> rules, List<List<Integer>> dimensions) {
-        ConditionalProductBuilder builder = Product.conditional(dimensions.get(0));
-        for (int d = 1; d < DIMENSIONS; d++) builder = builder.and(dimensions.get(d));
+        ConditionalProductBuilder builder = Product.conditional(dimensions.toArray(new List<?>[0]));
         for (Rule rule : rules) {
             builder = builder.when(dimensions.get(rule.triggerDim())).isOneOf(rule.trigger().toArray())
                     .then(dimensions.get(rule.targetDim())).isNoneOf(rule.forbidden().toArray());
@@ -165,8 +164,7 @@ class ConditionalProductRuleOrderTest {
     @Test
     void everyIntermediateBuilderKeepsTheOrderToo() throws ReflectiveOperationException {
         List<List<Integer>> dimensions = newDimensions();
-        ConditionalProductBuilder builder = Product.conditional(dimensions.get(0));
-        for (int d = 1; d < DIMENSIONS; d++) builder = builder.and(dimensions.get(d));
+        ConditionalProductBuilder builder = Product.conditional(dimensions.toArray(new List<?>[0]));
         List<Rule> shuffled = new ArrayList<>(RULES);
         Collections.shuffle(shuffled, new Random(5));
         for (Rule rule : shuffled) {

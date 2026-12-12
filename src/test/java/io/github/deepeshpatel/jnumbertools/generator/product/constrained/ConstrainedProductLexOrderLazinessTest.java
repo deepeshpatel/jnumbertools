@@ -35,9 +35,9 @@ class ConstrainedProductLexOrderLazinessTest {
     private static final List<Integer> THIRTY_FOUR = IntStream.range(0, 34).boxed().toList();   // C(34,17) ~ 2.3e9
 
     /** The first {@code n} tuples of lexOrder(); a dimension being materialized shows up as a failed assertion. */
-    private static List<List<Object>> firstTuples(ConstrainedProductBuilder product, int n) {
+    private static List<List<Object>> firstTuples(ConstrainedProductBuilder.TypedBuilder<?> product, int n) {
         try {
-            return product.lexOrder().stream().limit(n).toList();
+            return product.toUntyped().lexOrder().stream().limit(n).toList();
         } catch (OutOfMemoryError e) {
             throw new AssertionError("lexOrder() ran out of memory producing " + n
                     + " tuples: a dimension is being materialized instead of iterated lazily", e);
@@ -56,8 +56,8 @@ class ConstrainedProductLexOrderLazinessTest {
 
     @Test
     void hugeDimensionLast() {
-        var product = Product.constrained().ofDistinct(2, A_B_C)      // 3 combinations
-                .andDistinct(17, THIRTY_FOUR);                                      // C(34,17)
+        var product = Product.constrained().distinct(2, A_B_C)      // 3 combinations
+                .distinct(17, THIRTY_FOUR);                                      // C(34,17)
 
         var first = firstTuples(product, 3);
 
@@ -73,8 +73,8 @@ class ConstrainedProductLexOrderLazinessTest {
 
     @Test
     void hugeDimensionFirst() {
-        var product = Product.constrained().ofDistinct(17, THIRTY_FOUR)   // C(34,17)
-                .andDistinct(2, A_B_C);                                                  // 3 combinations
+        var product = Product.constrained().distinct(17, THIRTY_FOUR)   // C(34,17)
+                .distinct(2, A_B_C);                                                  // 3 combinations
 
         var first = firstTuples(product, 4);
 
@@ -93,9 +93,9 @@ class ConstrainedProductLexOrderLazinessTest {
 
     @Test
     void hugeDimensionInTheMiddle() {
-        var product = Product.constrained().ofDistinct(1, List.of("X", "Y"))
-                .andDistinct(17, THIRTY_FOUR)
-                .andMultiSelect(1, List.of("p", "q"));
+        var product = Product.constrained().distinct(1, List.of("X", "Y"))
+                .distinct(17, THIRTY_FOUR)
+                .multiSelect(1, List.of("p", "q"));
 
         var first = firstTuples(product, 3);
 
@@ -111,9 +111,9 @@ class ConstrainedProductLexOrderLazinessTest {
 
     @Test
     void lexOrderIsTheNestedLoopOrder() {
-        var product = Product.constrained().ofDistinct(1, List.of("X", "Y"))
-                .andDistinct(2, A_B_C)
-                .andInRange(0, 1, List.of(1, 2));
+        var product = Product.constrained().distinct(1, List.of("X", "Y"))
+                .distinct(2, A_B_C)
+                .inRange(0, 1, List.of(1, 2));
 
         List<List<Object>> expected = new ArrayList<>();
         for (String x : List.of("X", "Y"))
@@ -125,23 +125,23 @@ class ConstrainedProductLexOrderLazinessTest {
                     expected.add(t);
                 }
 
-        assertEquals(expected, product.lexOrder().stream().toList());
+        assertEquals(expected, product.toUntyped().lexOrder().stream().toList());
         assertEquals(BigInteger.valueOf(expected.size()), product.count());
     }
 
     @Test
     void lexOrderAgreesWithByRanksForEveryRank() {
         var products = List.of(
-                Product.constrained().ofDistinct(2, A_B_C),
-                Product.constrained().ofDistinct(1, List.of("X", "Y")).andMultiSelect(2, A_B_C),
-                Product.constrained().ofInRange(0, 2, A_B_C).andDistinct(1, List.of("X", "Y")),
-                Product.constrained().ofDistinct(0, A_B_C).andDistinct(2, A_B_C).andMultiSelect(0, Collections.emptyList()),
-                Product.constrained().ofMultiSelect(2, List.of("X", "Y")).andDistinct(3, A_B_C).andInRange(0, 0, A_B_C));
+                Product.constrained().distinct(2, A_B_C),
+                Product.constrained().distinct(1, List.of("X", "Y")).multiSelect(2, A_B_C),
+                Product.constrained().inRange(0, 2, A_B_C).distinct(1, List.of("X", "Y")),
+                Product.constrained().distinct(0, A_B_C).distinct(2, A_B_C).multiSelect(0, Collections.emptyList()),
+                Product.constrained().multiSelect(2, List.of("X", "Y")).distinct(3, A_B_C).inRange(0, 0, A_B_C));
 
         for (var product : products) {
-            var lex = product.lexOrder().stream().toList();
+            var lex = product.toUntyped().lexOrder().stream().toList();
             var ranks = IntStream.range(0, lex.size()).mapToObj(BigInteger::valueOf).toList();
-            assertEquals(lex, product.byRanks(ranks).stream().toList(), product.toString());
+            assertEquals(lex, product.toUntyped().byRanks(ranks).stream().toList(), product.toString());
             assertEquals(product.count().intValue(), lex.size(), product.toString());
         }
     }
@@ -149,19 +149,19 @@ class ConstrainedProductLexOrderLazinessTest {
     @Test
     void singleDimensionAndSingleTuplePaths() {
         assertEquals(List.of(tuple("A", "B"), tuple("A", "C"), tuple("B", "C")),
-                Product.constrained().ofDistinct(2, A_B_C).lexOrder().stream().toList());
+                Product.constrained().distinct(2, A_B_C).toUntyped().lexOrder().stream().toList());
         // every dimension selects nothing: exactly one, empty, tuple
         assertEquals(List.of(List.of()),
-                Product.constrained().ofDistinct(0, A_B_C).andMultiSelect(0, A_B_C).lexOrder().stream().toList());
+                Product.constrained().distinct(0, A_B_C).multiSelect(0, A_B_C).toUntyped().lexOrder().stream().toList());
         // an impossible dimension anywhere makes the product empty
         assertEquals(List.of(),
-                Product.constrained().ofDistinct(1, A_B_C).andDistinct(4, A_B_C).lexOrder().stream().toList());
+                Product.constrained().distinct(1, A_B_C).distinct(4, A_B_C).toUntyped().lexOrder().stream().toList());
     }
 
     @Test
     void iteratorsAreIndependentAndFailPastTheEnd() {
-        var generator = Product.constrained().ofDistinct(1, List.of("X", "Y"))
-                .andDistinct(1, List.of(1, 2)).lexOrder();
+        var generator = Product.constrained().distinct(1, List.of("X", "Y"))
+                .distinct(1, List.of(1, 2)).toUntyped().lexOrder();
 
         Iterator<List<Object>> it1 = generator.iterator();
         Iterator<List<Object>> it2 = generator.iterator();

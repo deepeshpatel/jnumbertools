@@ -128,13 +128,11 @@ public class JMHFixedValidTuplesConditionalProductBenchmark {
 
     private void buildPairwise() {
 
-        var builder = Product.conditional(
-                        dimensions.os,
+        var builder = Product.conditional(new List<?>[]{dimensions.os,
                         dimensions.browser,
                         dimensions.network,
                         dimensions.database,
-                        dimensions.region
-                )
+                        dimensions.region})
 
                 // Linux rules
                 .when(dimensions.os).is(LINUX)
@@ -168,19 +166,12 @@ public class JMHFixedValidTuplesConditionalProductBenchmark {
 
     private void buildEngineLambda() {
 
-        var builder = Product.conditional(
-                        dimensions.os,
+        var builder = Product.conditional(new List<?>[]{dimensions.os,
                         dimensions.browser,
                         dimensions.network,
                         dimensions.database,
-                        dimensions.region)
-                .withLambda(
-                        dimensions.os,
-                        dimensions.browser,
-                        dimensions.network,
-                        dimensions.database,
-                        dimensions.region
-                )
+                        dimensions.region})
+                .withLambda()
 
                 // Scoped to two dimensions per rule so each one compiles onto the
                 // lightweight pairwise Relation table instead of probing the full

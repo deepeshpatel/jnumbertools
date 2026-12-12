@@ -34,6 +34,7 @@ import java.util.stream.StreamSupport;
  * }</pre>
  *
  * @param <E> the type of elements in the generated structures
+ * @param iterator the iterator supplying generated structures
  * @author Deepesh Patel
  * @see StreamableIterable
  * @see java.util.stream.Stream

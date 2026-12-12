@@ -29,8 +29,11 @@ import java.util.stream.StreamSupport;
  */
 public abstract class AbstractMultisetCombination<T> implements Iterable<Map<T, Integer>> {
 
+    /** Distinct elements and their multiplicities, in the configured iteration order. */
     protected final Map.Entry<T, Integer>[] options;
+    /** Multiplicity of each corresponding entry in {@link #options}. */
     protected final int[] frequencies;
+    /** Number of elements selected in each generated combination. */
     protected final int r;
 
     /**

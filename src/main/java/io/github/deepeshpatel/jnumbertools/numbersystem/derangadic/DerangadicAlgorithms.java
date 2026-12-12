@@ -105,10 +105,15 @@ public final class DerangadicAlgorithms {
     private static final int N_THRESHOLD = 100;
     private static final int DIGIT_THRESHOLD = 100;
 
+    /**
+     * Creates the conversion algorithms using the supplied calculator.
+     * @param calculator calculator used for subfactorial values
+     */
     public DerangadicAlgorithms(Calculator calculator) {
         this.calculator = calculator;
     }
 
+    /** Creates the conversion algorithms with a new calculator. */
     public DerangadicAlgorithms() {
         this(new Calculator());
     }
