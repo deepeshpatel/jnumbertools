@@ -170,7 +170,7 @@ public class MainFixedValidTuplesConditionalProductBenchmark {
          * Every other implementation must produce the same count and
          * checksum aggregates.
          */
-        Result expected = runnables.getFirst().get();
+        Result expected = runnables.get(0).get();
         consume(expected);
 
         if (expected.count() != expectedMatches) {

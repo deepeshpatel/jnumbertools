@@ -1,6 +1,6 @@
 # JNumberTools — Full API Examples
 
-JNumberTools is a Java 21+ library for combinatorics and number theory. It provides generators for permutations, derangements, combinations, subsets, integer partitions and three Cartesian product builder families: Simple Product, Constrained Product and Pre-Compiled Conditional Product (with Pairwise Rules and a Lambda Engine), together with ranking, unranking, number-system representations and mathematical functions.
+JNumberTools is a Java 17+ library for combinatorics and number theory. It provides generators for permutations, derangements, combinations, subsets, integer partitions and three Cartesian product builder families: Simple Product, Constrained Product and Pre-Compiled Conditional Product (with Pairwise Rules and a Lambda Engine), together with ranking, unranking, number-system representations and mathematical functions.
 
 ## Common conventions
 

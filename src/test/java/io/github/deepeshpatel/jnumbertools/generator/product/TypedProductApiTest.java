@@ -214,4 +214,34 @@ class TypedProductApiTest {
                         new Tuple2<>(2, "two"), new Tuple2<>(3, "one"), new Tuple2<>(3, "two")),
                 product.lexOrder().stream().toList());
     }
+    @Test
+    void typedAndUntypedProductOverloadsAndConversionsRemainDistinct() {
+        List<Integer> numbers = List.of(1, 2);
+        List<String> words = List.of("one", "two");
+
+        Integer scalar = Product.simple(numbers).lexOrder().stream().findFirst().orElseThrow();
+        Tuple2<Integer, String> pair = Product.simple(numbers, words)
+                .lexOrder().stream().findFirst().orElseThrow();
+        assertEquals(1, scalar);
+        assertEquals(new Tuple2<>(1, "one"), pair);
+
+        io.github.deepeshpatel.jnumbertools.generator.product.simple.SimpleProductBuilder untypedSimple =
+                Product.simple(new List<?>[] {numbers, words});
+        List<Object> simpleResult = untypedSimple.lexOrder().stream().findFirst().orElseThrow();
+        assertEquals(List.of(1, "one"), simpleResult);
+
+        List<Object> convertedSimple = Product.simple(numbers, words).toUntyped()
+                .lexOrder().stream().findFirst().orElseThrow();
+        assertEquals(simpleResult, convertedSimple);
+
+        io.github.deepeshpatel.jnumbertools.generator.product.conditional.ConditionalProductBuilder untypedConditional =
+                Product.conditional(new List<?>[] {numbers, words});
+        List<Object> conditionalResult = untypedConditional.lexOrder().stream().findFirst().orElseThrow();
+        assertEquals(List.of(1, "one"), conditionalResult);
+
+        List<Object> convertedConditional = Product.conditional(numbers, words).toUntyped()
+                .lexOrder().stream().findFirst().orElseThrow();
+        assertEquals(conditionalResult, convertedConditional);
+    }
+
 }

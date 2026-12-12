@@ -7,10 +7,12 @@ All notable changes to JNumberTools are recorded here. The format follows
 
 ### Breaking changes
 - Added fixed-arity typed overloads for one through five dimensions to `Product.simple(...)` and `Product.conditional(...)`. These overloads change source-level overload resolution for calls with one through five lists; the untyped varargs overload remains available for arbitrary dimension counts. Constrained-product builders now preserve dimension boundaries in typed results for one through five dimensions, with each tuple component representing a selected list.
-- Removed obsolete product builder entry points and aliases in favor of `Product.simple(...)`, `Product.constrained()`, `Product.conditional(...)`, and the current `distinct`, `multiSelect`, and `inRange` methods.
+- Removed obsolete product builder entry points and aliases in favor of `Product.simple(...)`, `Product.constrained()`, `Product.conditional(...)`, and the current `distinct`, `multiSelect`, and `inRange` methods. The incremental `.and(List)` method was removed from Simple and Conditional Product builders; pass all dimensions up front to the corresponding varargs factory instead.
 - Moved the public `PartitionOrder` enum into `io.github.deepeshpatel.jnumbertools.entrypoint` alongside the `Partition` factory.
 
 ### Added
+- Added `toUntyped()` to typed Simple and Conditional Product builders for callers who need the underlying list-based result representation.
+- Set Java 17 as the minimum supported runtime and compilation target.
 - Added integer partition generation through `Partition.of(n)`, with non-increasing lexicographical order, exact `BigInteger` counts and ranks, rank-based generation, every-Mth generation, random choice and sampling.
 - Added factory-based inclusive part-count bounds.
 - Added factory-based partition ordering with `Partition.of(n, order)` and `Partition.of(n, order, minPartCount, maxPartCount)`. All traversal and rank-based operations use the selected order.

@@ -35,6 +35,16 @@ public final class TypedConditionalProductBuilder<T> {
         this.mapper = Objects.requireNonNull(mapper, "mapper must not be null");
     }
 
+    /**
+     * Returns the underlying list-based builder, producing {@code List<Object>} values
+     * instead of the typed scalar or tuple facade.
+     *
+     * @return the untyped conditional-product builder
+     */
+    public ConditionalProductBuilder toUntyped() {
+        return delegate;
+    }
+
     /** Starts a pairwise rule using the supplied source dimension.
      * @param dimension source dimension
      * @return the first step of the pairwise rule

@@ -18,9 +18,34 @@ The `Product` static entry point in `io.github.deepeshpatel.jnumbertools.entrypo
 
 ## 1. Simple Product
 
-Pass one list for each dimension. The lists are supplied in tuple order.
+Pass one list for each dimension. The lists are supplied in tuple order. Fixed-arity overloads preserve the element types for one through five dimensions: one dimension produces the element itself, and two through five dimensions produce `Tuple2` through `Tuple5`. Six or more dimensions use the list-based untyped builder.
 
-### 1.1 Simple product in lexicographical order
+### 1.1 Typed simple-product results
+
+```java
+var sizes = List.of("Small", "Medium");
+var quantities = List.of(1, 2);
+
+// One dimension: String
+Product.simple(sizes).lexOrder()
+    .forEach(size -> System.out.println(size));
+
+// Two dimensions: Tuple2<String, Integer>
+Product.simple(sizes, quantities).lexOrder()
+    .forEach(tuple -> System.out.println(tuple.first() + " / " + tuple.second()));
+
+// Five dimensions: Tuple5<...>
+Product.simple(sizes, quantities, sizes, quantities, sizes).lexOrder()
+    .forEach(tuple -> System.out.println(tuple));
+
+// Six or more dimensions: explicitly select the untyped varargs overload
+Product.simple(new List<?>[] {sizes, quantities, sizes, quantities, sizes, quantities})
+    .lexOrder()
+    .forEach(tuple -> System.out.println(tuple));
+```
+
+
+### 1.2 Simple product in lexicographical order
 
 ```java
 // Every combination of 1 pizza size, 1 pizza crust, and 1 cheese
@@ -33,7 +58,7 @@ Product.simple(pizzaSize, pizzaCrust, cheese)
     .forEach(System.out::println);
 ```
 
-### 1.2 Every M-th simple product in lexicographical order
+### 1.3 Every M-th simple product in lexicographical order
 
 `lexOrderMth(m, start)` generates every `m`-th product, beginning at the zero-based rank `start`.
 

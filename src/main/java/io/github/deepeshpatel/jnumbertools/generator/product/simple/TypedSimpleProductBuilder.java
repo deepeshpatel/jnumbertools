@@ -31,6 +31,16 @@ public final class TypedSimpleProductBuilder<T> {
         this.mapper = Objects.requireNonNull(mapper, "mapper must not be null");
     }
 
+    /**
+     * Returns the underlying list-based builder, producing {@code List<Object>} values
+     * instead of the typed scalar or tuple facade.
+     *
+     * @return the untyped simple-product builder
+     */
+    public SimpleProductBuilder toUntyped() {
+        return delegate;
+    }
+
     /** Generates product values in lexicographic order.
      * @return typed product values in lexicographic order
      */

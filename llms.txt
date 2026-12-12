@@ -1,6 +1,6 @@
 # JNumberTools
 
-> Lightweight, zero-runtime-dependency Java 21+ library for combinatorics and number theory, with an intuitive builder API for everyday tasks and advanced capabilities when needed: lazy generation, exact counting, arbitrary-precision (`BigInteger`) ranking/unranking, and simple, constrained and conditional Cartesian products. Over-limit Lambda predicates use an interpreted traversal fallback by default.
+> Lightweight, zero-runtime-dependency Java 17+ library for combinatorics and number theory, with an intuitive builder API for everyday tasks and advanced capabilities when needed: lazy generation, exact counting, arbitrary-precision (`BigInteger`) ranking/unranking, and simple, constrained and conditional Cartesian products. Over-limit Lambda predicates use an interpreted traversal fallback by default.
 
 JNumberTools provides lazy iterator/stream generators and mathematical utilities.
 
@@ -8,7 +8,7 @@ JNumberTools provides lazy iterator/stream generators and mathematical utilities
 
 ## Coordinates & runtime
 
-- Maven: `io.github.deepeshpatel:jnumbertools:5.1.0`
+- Maven: `io.github.deepeshpatel:jnumbertools:6.0.0`
 - Java: 21+
 - Runtime dependencies: none
 - License: Apache-2.0
@@ -49,7 +49,7 @@ Do not use the removed `JNumberTools` facade or assume that all builders expose 
 import io.github.deepeshpatel.jnumbertools.entrypoint.*;
 import io.github.deepeshpatel.jnumbertools.datastructure.Calculator;
 import io.github.deepeshpatel.jnumbertools.numbersystem.*;
-import io.github.deepeshpatel.jnumbertools.generator.partition.PartitionOrder;
+import io.github.deepeshpatel.jnumbertools.entrypoint.PartitionOrder;
 import io.github.deepeshpatel.jnumbertools.numbersystem.derangadic.Derangadic;
 import java.math.BigInteger;
 import java.util.List;
