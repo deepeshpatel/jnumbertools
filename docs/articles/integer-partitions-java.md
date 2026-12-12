@@ -20,7 +20,7 @@ The four orders are:
 - `PART_COUNT_ASCENDING`: group partitions by increasing number of parts; retain lexicographical order within each group.
 - `PART_COUNT_DESCENDING`: group partitions by decreasing number of parts; retain lexicographical order within each group.
 
-For `n = 6`, the orderings begin and end as follows (the lists show the complete sequence):
+For `n = 6`, the complete sequences are:
 
 **Lexicographical**
 
@@ -107,13 +107,13 @@ System.out.println(total);
 // 2300165032574323995027
 ```
 
-For bounded part-count calculations and rank resolution, the implementation uses memoized subproblem counts. A state records the remaining sum, the largest permitted next part and the number of parts already selected.
+For bounded part-count calculations and rank resolution, the implementation memoizes states keyed by `(remaining, largestAllowed, partsUsed)`. With `n` as the target sum and `K = min(maximumParts, n)`, the state space is bounded by O(n²K) entries. Each state may examine up to O(n) candidate next parts, giving a loose worst-case bound of O(n³K) counting work; actual reachable states are often fewer. Memory for the memoized counts is bounded by O(n²K), in addition to the stored `BigInteger` values.
 
 ## How ranking and unranking work
 
 In lexicographical order, a partition is built from left to right. At each position, candidate next parts are considered from largest to smallest, subject to the remaining sum and the previous part. Every candidate defines a contiguous block of partitions. The number of completions in each block determines where the requested rank falls.
 
-For a state with remaining sum `r`, maximum allowed next part `m` and `k` parts already selected, the completion count is the sum of the completion counts for the possible next parts:
+For a state with remaining sum `r`, maximum allowed next part `m` and `k` parts already selected, the completion count is the sum of the completion counts for the possible next parts. This is the state-based recurrence used for bounded counting and rank resolution:
 
 ```text
 C(r, m, k) =
