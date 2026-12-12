@@ -1,4 +1,4 @@
-[Home](../../README.md)
+[Home](../index.md)
 </br>[Permutation Generators](../permutations/README.md)
 </br>[Derangement Generators](../derangements/README.md)
 </br>[Combination Generators](../combinations/README.md)
@@ -410,7 +410,7 @@ Permutation
     .stream().forEach(System.out::println);
 ```
 
-[Home](../../README.md)
+[Home](../index.md)
 </br>[Permutation Generators](../permutations/README.md)
 </br>[Derangement Generators](../derangements/README.md)
 </br>[Combination Generators](../combinations/README.md)
