@@ -5,6 +5,7 @@
 package io.github.deepeshpatel.jnumbertools.generator.partition;
 
 import io.github.deepeshpatel.jnumbertools.entrypoint.Partition;
+import io.github.deepeshpatel.jnumbertools.entrypoint.PartitionOrder;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -101,6 +103,30 @@ class PartitionOrderingTest {
                 () -> Partition.of(5, PartitionOrder.LEXICOGRAPHICAL, -1, 2));
         assertThrows(IllegalArgumentException.class,
                 () -> Partition.of(5, PartitionOrder.LEXICOGRAPHICAL, 0, -1));
+    }
+
+
+    @Test
+    void randomSelectionUsesTheSelectedOrderingForEveryOrder() {
+        for (PartitionOrder order : PartitionOrder.values()) {
+            var builder = Partition.of(9, order);
+            List<List<Integer>> generated = builder.generate().stream().toList();
+            List<List<Integer>> choices = builder.choice(40, new Random(41)).stream().toList();
+            List<List<Integer>> sample = builder.sample(20, new Random(43)).stream().toList();
+
+            assertEquals(40, choices.size(), "choice size for " + order);
+            assertTrue(generated.containsAll(choices), "choice values for " + order);
+            assertEquals(20, sample.size(), "sample size for " + order);
+            assertEquals(20, sample.stream().distinct().count(), "sample uniqueness for " + order);
+            assertTrue(generated.containsAll(sample), "sample values for " + order);
+
+            for (List<Integer> partition : choices) {
+                assertTrue(builder.rank(partition).signum() >= 0);
+            }
+            for (List<Integer> partition : sample) {
+                assertTrue(builder.rank(partition).compareTo(builder.count()) < 0);
+            }
+        }
     }
 
     private static List<List<Integer>> expectedOrder(int n, PartitionOrder order,

@@ -5,7 +5,6 @@
 package io.github.deepeshpatel.jnumbertools.entrypoint;
 
 import io.github.deepeshpatel.jnumbertools.generator.partition.PartitionBuilder;
-import io.github.deepeshpatel.jnumbertools.generator.partition.PartitionOrder;
 
 /**
  * Static entry point for integer partition generation.
@@ -17,8 +16,6 @@ import io.github.deepeshpatel.jnumbertools.generator.partition.PartitionOrder;
  * {@code [1, 1, 1, 1, 1]}.</p>
  *
  * <pre>{@code
- * import io.github.deepeshpatel.jnumbertools.generator.partition.PartitionOrder;
- *
  * Partition.of(5).generate().forEach(System.out::println);
  * Partition.of(8, PartitionOrder.LEXICOGRAPHICAL, 3, 3)
  *         .generate().forEach(System.out::println);

@@ -4,6 +4,8 @@
  */
 package io.github.deepeshpatel.jnumbertools.generator.partition;
 
+import io.github.deepeshpatel.jnumbertools.entrypoint.PartitionOrder;
+
 import io.github.deepeshpatel.jnumbertools.generator.base.EveryMthIterable;
 import io.github.deepeshpatel.jnumbertools.generator.base.Util;
 import io.github.deepeshpatel.jnumbertools.generator.numbers.BigIntegerChoice;

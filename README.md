@@ -104,7 +104,7 @@ Supported orders are `LEXICOGRAPHICAL`, `REVERSE_LEXICOGRAPHICAL`, `PART_COUNT_A
 
 ```java
 import io.github.deepeshpatel.jnumbertools.entrypoint.Partition;
-import io.github.deepeshpatel.jnumbertools.generator.partition.PartitionOrder;
+import io.github.deepeshpatel.jnumbertools.entrypoint.PartitionOrder;
 
 var partitions = Partition.of(7, PartitionOrder.PART_COUNT_ASCENDING, 2, 4);
 partitions.generate().forEach(System.out::println);

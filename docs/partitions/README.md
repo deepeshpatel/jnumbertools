@@ -27,7 +27,7 @@ Supported orders are `LEXICOGRAPHICAL`, `REVERSE_LEXICOGRAPHICAL`, `PART_COUNT_A
 All traversal and rank-based operations use the selected order: `generate()`, `generateMth(step, start)`, `byRanks(...)`, `rank(...)`, `choice(...)` and `sample(...)`.
 
 ```java
-import io.github.deepeshpatel.jnumbertools.generator.partition.PartitionOrder;
+import io.github.deepeshpatel.jnumbertools.entrypoint.PartitionOrder;
 
 var ascending = Partition.of(7, PartitionOrder.PART_COUNT_ASCENDING);
 var bounded = Partition.of(7, PartitionOrder.PART_COUNT_DESCENDING, 3, 5);

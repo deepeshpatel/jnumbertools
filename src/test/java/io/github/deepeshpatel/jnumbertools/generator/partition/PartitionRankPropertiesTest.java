@@ -5,6 +5,7 @@
 package io.github.deepeshpatel.jnumbertools.generator.partition;
 
 import io.github.deepeshpatel.jnumbertools.entrypoint.Partition;
+import io.github.deepeshpatel.jnumbertools.entrypoint.PartitionOrder;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;

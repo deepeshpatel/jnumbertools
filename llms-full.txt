@@ -191,7 +191,7 @@ Supported `PartitionOrder` values:
 
 ```java
 import io.github.deepeshpatel.jnumbertools.entrypoint.Partition;
-import io.github.deepeshpatel.jnumbertools.generator.partition.PartitionOrder;
+import io.github.deepeshpatel.jnumbertools.entrypoint.PartitionOrder;
 
 var builder = Partition.of(7, PartitionOrder.PART_COUNT_ASCENDING, 2, 4);
 builder.generate().forEach(System.out::println);
