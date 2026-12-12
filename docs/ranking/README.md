@@ -1,4 +1,4 @@
-[Home](../../README.md)
+[Home](../index.md)
 </br>[Permutation Generators](../permutations/README.md)
 </br>[Derangement Generators](../derangements/README.md)
 </br>[Combination Generators](../combinations/README.md)
@@ -9,7 +9,7 @@
 </br>[Ranking Algorithms](../ranking/README.md)
 </br>[Number System Algorithms](../numbersystem/README.md)
 
-[Home](../../README.md)
+[Home](../index.md)
 
 # Ranking and Unranking
 
@@ -82,9 +82,9 @@ BigInteger rank = ranker.unique(2, 0, 1);
 int[] decoded = unranker.unique(rank, 3);
 ```
 
-Ranking and unranking validate their inputs. See [Validation rules](../../.agents/skills/jnumbertools-engineering/references/ValidationRules.md) for the exact validation contract.
+Ranking and unranking validate their inputs. See [Validation rules](https://github.com/deepeshpatel/jnumbertools/blob/main/.agents/skills/jnumbertools-engineering/references/ValidationRules.md) for the exact validation contract.
 
-[Home](../../README.md)
+[Home](../index.md)
 </br>[Permutation Generators](../permutations/README.md)
 </br>[Derangement Generators](../derangements/README.md)
 </br>[Combination Generators](../combinations/README.md)
