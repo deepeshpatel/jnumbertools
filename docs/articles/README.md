@@ -11,7 +11,7 @@ Technical articles about combinatorial generation, Java APIs, ranking and number
 - [Finding the N-th Permutation Without Generating All Permutations](nth-permutation-without-enumeration.md) — direct ranking and unranking with BigInteger.
 
 ## Partitions
-- [Integer Partitions in Java: Generation, Counting, Ranking and Unranking](integer-partitions-java.md) — ordering, part-count bounds and rank access.
+- [Integer Partitions in Java: Generation, Counting, Ranking and Unranking](integer-partitions-java.md) — ordering, counting, ranking and unranking.
 
 ## Comparisons
 - [JNumberTools vs PySAT](JNumberTools-Vs-PySAT-comparison.md) — constrained combinatorial generation versus general SAT solving.
