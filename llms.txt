@@ -19,7 +19,7 @@ JNumberTools provides lazy iterator/stream generators and mathematical utilities
 - `io.github.deepeshpatel.jnumbertools.builders`: builder implementations returned by the entry points.
 - `io.github.deepeshpatel.jnumbertools.datastructure`: `Calculator` and supporting data structures.
 - `io.github.deepeshpatel.jnumbertools.numbersystem`: Factoradic, Permutadic and Combinadic representations; Derangadic is in `numbersystem.derangadic`.
-- `io.github.deepeshpatel.jnumbertools.generator.partition`: `PartitionOrder`, the ordering enum used by integer partition builders.
+- `io.github.deepeshpatel.jnumbertools.entrypoint`: `PartitionOrder`, the ordering enum used by integer partition builders.
 
 Do not use the removed `JNumberTools` facade or assume that all builders expose the same terminal operations.
 
