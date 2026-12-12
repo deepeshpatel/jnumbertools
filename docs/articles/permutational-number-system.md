@@ -62,7 +62,7 @@ int[] result = Unrank.permutation()
 Rank a result:
 
 ```java
-BigInteger rank = Rank.permutation().k(5, 3, 1, 4, 2);
+BigInteger rank = Rank.permutation().k(5, 3, 1, 4);
 ```
 
 For application code, `Rank` and `Unrank` are usually the preferred interfaces. `Permutadic` exposes the underlying number-system representation.
