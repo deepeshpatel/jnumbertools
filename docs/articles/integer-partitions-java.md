@@ -9,7 +9,7 @@ JNumberTools provides multiple traversal orders, inclusive part-count bounds, ex
 ```java
 Partition.of(5).generate().forEach(System.out::println);
 
-Partition.of(8, PartitionOrder.PART_COUNT_ASCENDING)
+Partition.of(8, PartitionOrder.PART_COUNT_ASCENDING, 1, 8)
     .generate().forEach(System.out::println);
 ```
 
