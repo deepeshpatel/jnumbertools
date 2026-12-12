@@ -1,6 +1,6 @@
 # JNumberTools
 
-> Lightweight, zero-runtime-dependency Java 17+ library for combinatorics and number theory, with an intuitive builder API for everyday tasks and advanced capabilities when needed: lazy generation, exact counting, arbitrary-precision (`BigInteger`) ranking/unranking, and simple, constrained and conditional Cartesian products. Over-limit Lambda predicates use an interpreted traversal fallback by default.
+> Lightweight, zero-runtime-dependency Java 21+ library for combinatorics and number theory, with an intuitive builder API for everyday tasks and advanced capabilities when needed: lazy generation, exact counting, arbitrary-precision (`BigInteger`) ranking/unranking, and simple, constrained and conditional Cartesian products. Over-limit Lambda predicates use an interpreted traversal fallback by default.
 
 JNumberTools provides lazy iterator/stream generators and mathematical utilities.
 
@@ -9,7 +9,7 @@ JNumberTools provides lazy iterator/stream generators and mathematical utilities
 ## Coordinates & runtime
 
 - Maven: `io.github.deepeshpatel:jnumbertools:6.0.0`
-- Java: 17+
+- Java: 21+
 - Runtime dependencies: none
 - License: Apache-2.0
 
@@ -101,6 +101,7 @@ The Simple Product and Conditional Product figures come from different workloads
 
 - [README](https://github.com/deepeshpatel/jnumbertools/blob/main/README.md)
 - [Product guide](https://github.com/deepeshpatel/jnumbertools/blob/main/docs/products/README.md)
+- [Integer Partitions guide](https://github.com/deepeshpatel/jnumbertools/blob/main/docs/partitions/README.md)
 - [Ranking guide](https://github.com/deepeshpatel/jnumbertools/blob/main/docs/ranking/README.md)
 - [Number-system guide](https://github.com/deepeshpatel/jnumbertools/blob/main/docs/numbersystem/README.md)
 - [Validation rules](https://github.com/deepeshpatel/jnumbertools/blob/main/.agents/skills/jnumbertools-engineering/references/ValidationRules.md)
