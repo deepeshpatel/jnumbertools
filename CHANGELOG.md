@@ -3,7 +3,7 @@
 All notable changes to JNumberTools are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [6.0.0] - 2026-12-12
 
 ### Breaking changes
 - Added fixed-arity typed overloads for one through five dimensions to `Product.simple(...)` and `Product.conditional(...)`. These overloads change source-level overload resolution for calls with one through five lists; the untyped varargs overload remains available for arbitrary dimension counts. Constrained-product builders now preserve dimension boundaries in typed results for one through five dimensions, with each tuple component representing a selected list.
