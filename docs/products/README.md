@@ -1,4 +1,4 @@
-[Home](../../README.md)
+[Home](../index.md)
 </br>[Permutation Generators](../permutations/README.md)
 </br>[Derangement Generators](../derangements/README.md)
 </br>[Combination Generators](../combinations/README.md)
@@ -296,7 +296,7 @@ The performance figures reflect the workloads measured in the current JNumberToo
 
 The available terminal operations depend on the returned builder type. Consult the Javadoc for the exact builder contract rather than assuming all product builders expose identical methods.
 
-[Home](../../README.md)
+[Home](../index.md)
 </br>[Permutation Generators](../permutations/README.md)
 </br>[Derangement Generators](../derangements/README.md)
 </br>[Combination Generators](../combinations/README.md)

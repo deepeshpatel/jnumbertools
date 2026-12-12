@@ -1,0 +1,42 @@
+site_name: JNumberTools
+site_description: >-
+  A zero-runtime-dependency Java library for combinatorics and number theory:
+  permutations, combinations, subsets, derangements, integer partitions,
+  Cartesian products, and BigInteger ranking and unranking.
+site_url: https://deepeshpatel.github.io/jnumbertools/
+repo_url: https://github.com/deepeshpatel/jnumbertools
+edit_uri: edit/main/docs/
+
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: material
+  features:
+    - navigation.instant
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+  - pymdownx.inlinehilite
+
+nav:
+  - Home: index.md
+  - Products: products/README.md
+  - Permutations: permutations/README.md
+  - Combinations: combinations/README.md
+  - Sets and Subsets: sets/README.md
+  - Derangements: derangements/README.md
+  - Integer Partitions: partitions/README.md
+  - Ranking and Unranking: ranking/README.md
+  - Number Systems: numbersystem/README.md
+  - Math Functions: calculator/README.md

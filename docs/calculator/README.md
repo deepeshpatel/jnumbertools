@@ -1,4 +1,4 @@
-[Home](../../README.md)
+[Home](../index.md)
 </br>[Permutation Generators](../permutations/README.md)
 </br>[Derangement Generators](../derangements/README.md)
 </br>[Combination Generators](../combinations/README.md)
@@ -199,7 +199,7 @@ Calculator calc = new Calculator();
 BigInteger result = calc.rencontresNumber(4, 1);
 System.out.println(result); // Output: 8
 ```
-[Home](../../README.md)
+[Home](../index.md)
 </br>[Permutation Generators](../permutations/README.md)
 </br>[Derangement Generators](../derangements/README.md)
 </br>[Combination Generators](../combinations/README.md)
