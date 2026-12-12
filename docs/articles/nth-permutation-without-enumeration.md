@@ -26,7 +26,7 @@ The result belongs to the `nPk` space, whose size is `n! / (n-k)!`, not the `n!`
 
 ```java
 BigInteger rank = Rank.permutation().unique(2, 0, 1);
-BigInteger partialRank = Rank.permutation().k(5, 3, 1, 4, 2);
+BigInteger partialRank = Rank.permutation().k(5, 3, 1, 4);
 ```
 
 Ranking and unranking must use the same combinatorial family and ordering contract. Ranks are zero-based and represented by `BigInteger`.
