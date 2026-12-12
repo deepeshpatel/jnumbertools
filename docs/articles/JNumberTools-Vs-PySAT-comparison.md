@@ -1,51 +1,41 @@
-# JNumberTools vs PySAT
+# JNumberTools and PySAT: Different Tools for Different Problems
 
-## 1. Where JNumberTools has an advantage
+JNumberTools and PySAT both help developers work with constrained combinations, but they address different abstractions. JNumberTools is a Java library for Cartesian products, combinatorial generation, exact counting and rank-based access. PySAT is a Python toolkit that provides interfaces to SAT solvers and related Boolean reasoning workflows.
 
-| Capability | JNumberTools | PySAT                                                                                                                                                                                                 | Advantage |
-|---|---|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---|
-| Work with non-Boolean dimensions | Native support for arbitrary lists of values | Primarily Boolean variables; other domains require encoding                                                                                                                                           | **JNumberTools** |
-| Express conditional product rules | Direct API: `.when().is().then().is()` | Requires conversion to Boolean clauses or another encoding                                                                                                                                            | **JNumberTools** |
-| Represent constrained Cartesian products | Native concept | Not its primary abstraction                                                                                                                                                                           | **JNumberTools** |
-| Exact count of valid combinations | Native `count()` | Possible through exhaustive model enumeration, but no native exact model counting; exact counting requires full enumeration or an external #SAT tool. Approximate counting is available via ApproxMC integration (pysat.allies.approxmc) | **JNumberTools** |
-| Retrieve an assignment at a specified rank | Native `byRanks()` | No equivalent direct rank-based model retrieval API                                                                                                                                                   | **JNumberTools** |
-| Retrieve selected ranks without enumerating all preceding solutions | Direct rank lookup | Generally requires enumeration or an additional counting/selection strategy                                                                                                                           | **JNumberTools** |
-| Generate valid combinations as tuples | Native product stream | Produces Boolean models that must be decoded into application values                                                                                                                                  | **JNumberTools** |
-| Work with multiple values per dimension | Directly supported | Requires Boolean encoding, potentially with additional constraints                                                                                                                                    | **JNumberTools** |
-| Navigate a large solution space by rank | Designed for this use case | Not a built-in SAT solver operation                                                                                                                                                                   | **JNumberTools** |
+The right choice depends on whether the primary task is navigating a structured combinatorial product space or solving a general Boolean satisfiability problem.
 
-PySAT is primarily designed as a SAT-solving interface. It provides solving, model extraction, assumptions, model enumeration and unsatisfiable-core extraction.
+## Where JNumberTools fits
 
-## 2. Where PySAT is better
+| Requirement | JNumberTools capability |
+|---|---|
+| Work with non-Boolean dimensions | Native product dimensions can contain application values such as strings, enums or domain objects. |
+| Express relationships between dimensions | Conditional Product provides declarative pairwise rules and a Lambda Engine for application predicates. |
+| Generate valid tuples | Traversal yields application-level tuple values directly. |
+| Count valid tuples | Compiled Conditional Product supports exact `count()`. |
+| Retrieve selected zero-based positions | Compiled Conditional Product supports `byRanks(...)` without requiring callers to enumerate all preceding results. |
+| Use the same abstraction across product families | Simple, constrained and conditional products expose operations appropriate to their respective result spaces. |
 
-| Capability | JNumberTools | PySAT | Advantage |
-|---|---|---|---|
-| General SAT solving | Not designed as a general SAT solver | Integrates several established SAT solvers | **PySAT** |
-| Arbitrary CNF formulas | Pairwise rules represent binary implications; the Lambda Product can express application-specific joint predicates, but JNumberTools is not a general CNF/SAT interface | Supports general CNF, including clauses with more than two literals | **PySAT** |
-| SAT-specific optimizations | Uses its own constraint/product algorithms | Benefits from mature solver techniques such as conflict learning and preprocessing | **PySAT** |
-| Unsatisfiable core extraction | Not a native feature of the current API | Supported | **PySAT** |
-| Incremental solving with assumptions | Not an equivalent SAT-oracle interface | Supported | **PySAT** |
-| Proof logging | Not provided by the current API | DRUP proof logging supported by applicable solvers | **PySAT** |
-| Cardinality constraints | Can model some constraints through conditional rules | Dedicated cardinality encodings and supported native constraints | **PySAT** |
-| Pseudo-Boolean constraints | Not a dedicated capability | Dedicated encodings available | **PySAT** |
-| MaxSAT and MUS/MCS workflows | Not its purpose | Has dedicated supporting modules and algorithms | **PySAT** |
+These capabilities make JNumberTools useful when the application naturally describes a product of dimensions and needs to generate, count or navigate its valid tuples.
 
-PySAT integrates established solver implementations such as CaDiCaL, Glucose and MiniSat, and provides interfaces for cardinality and pseudo-Boolean encodings.
+## Where PySAT fits
 
-## 3. The most important difference: rank-based access
+PySAT is designed for general Boolean satisfiability workflows. It integrates established SAT solvers and supports operations such as solving, model extraction, assumptions, model enumeration and unsatisfiable-core workflows. Its ecosystem also includes cardinality and pseudo-Boolean encodings, as well as integrations for related tools.
 
-This is where JNumberTools has a particularly interesting capability.
+JNumberTools is not a general SAT solver. Its pairwise rules and Lambda predicates are product-generation constraints, not a replacement for arbitrary CNF solving, conflict learning, proof logging, MaxSAT or unsatisfiable-core extraction.
 
-Imagine a constrained product with 100 Boolean dimensions and 33,554,432 valid assignments.
+| Requirement | Better fit | Reason |
+|---|---|---|
+| General CNF satisfiability | PySAT | Provides interfaces to dedicated SAT solvers. |
+| Incremental SAT solving with assumptions | PySAT | A SAT-oracle workflow is part of its intended use. |
+| Unsatisfiable cores and SAT proof workflows | PySAT | These are SAT-specific capabilities. |
+| Application-valued Cartesian product generation | JNumberTools | Dimensions contain the actual application values. |
+| Exact counting and rank-based access in a supported product space | JNumberTools | These operations are integrated into the compiled product API. |
 
-Suppose you want:
+## Counting and rank-based access are different from model enumeration
 
-- The total number of valid assignments.
-- The assignment at rank 16,777,216.
-- The assignment at rank 100.
-- The assignments at ranks 10, 1000 and 1,000,000.
+A SAT solver can enumerate satisfying models, and exact model counting can be performed with dedicated model-counting tools or by exhaustive enumeration. It would therefore be inaccurate to say that PySAT cannot count models.
 
-With JNumberTools, these are natural operations:
+The distinction is at the API and abstraction level. In a supported JNumberTools compiled product, exact counting and zero-based rank-based retrieval are integrated operations on the valid tuple space:
 
 ```java
 BigInteger count = builder.count();
@@ -57,32 +47,12 @@ var selected = builder.byRanks(List.of(
 ));
 ```
 
-With PySAT, model enumeration is available, but it enumerates models and blocks previously found models. There is no equivalent native rank-indexed retrieval operation.
+Model enumeration in a SAT workflow returns satisfying assignments; it does not, by itself, provide the same rank-indexed product API. A separate counting and selection strategy would be needed to support rank-oriented access.
 
-This is a meaningful difference in capability, not simply a programming-language performance difference.
+## Choosing between them
 
-## 4. Overall assessment
+Choose JNumberTools when the problem is naturally expressed as a Cartesian product of application values and the required operations include generation, exact counting or rank-based access.
 
-### Where JNumberTools should position itself
+Choose PySAT when the problem is general Boolean satisfiability and needs SAT solver capabilities such as arbitrary CNF formulas, incremental solving, unsatisfiable cores or proof-related workflows.
 
-| Area | Preferred tool | Reason |
-|---|---|---|
-| Constrained product generation | **JNumberTools** | Native constrained Cartesian product abstraction |
-| Exact counting and rank access | **JNumberTools** | Integrated counting and rank-based retrieval |
-| General SAT solving | **PySAT** | Established SAT solvers and mature solving algorithms |
-| Advanced SAT workflows | **PySAT** | Assumptions, unsatisfiable cores, proof logging and related capabilities |
-| Non-Boolean constrained domains | **JNumberTools** | Direct support for arbitrary values in product dimensions |
-
-PySAT can be extended with model counters, and exact counting can also be implemented through enumeration. Therefore, it would be inaccurate to say that PySAT cannot count models.
-
-The distinction is that JNumberTools integrates exact counting and rank-based access into its constrained-product abstraction.
-
-### Recommendation
-
-Don't position JNumberTools as an alternative SAT solver. Position it as a library for:
-
-**Constrained combinatorial generation, counting and rank-based access.**
-
-That is a much clearer identity. The 100-switch experiment demonstrates that this abstraction can handle non-trivial Boolean constraint spaces without enumerating the entire solution space.
-
-This is already a valuable capability, and arguably a more interesting differentiator than trying to compete with dedicated SAT solvers.
+The tools are complementary rather than direct substitutes. JNumberTools should be positioned as a library for **constrained combinatorial generation, counting and rank-based access**, not as an alternative SAT solver.
