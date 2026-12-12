@@ -13,7 +13,18 @@ var products = Product.simple(sizes, colours, delivery);
 products.lexOrder().stream().forEach(System.out::println);
 ```
 
-The equivalent Stream implementation uses nested `flatMap` calls and a mapping operation to construct each tuple. Both approaches are valid. For a small one-off traversal, Streams may be all that is needed.
+The equivalent nested Stream pipeline is explicit but becomes increasingly nested as dimensions are added:
+
+```java
+var streamProducts = sizes.stream()
+    .flatMap(size -> colours.stream()
+        .flatMap(colour -> delivery.stream()
+            .map(option -> List.of(size, colour, option))));
+
+streamProducts.forEach(System.out::println);
+```
+
+Both approaches lazily traverse the same Cartesian product. For a small one-off traversal, Streams may be all that is needed.
 
 ## What the Product API adds
 
@@ -35,11 +46,11 @@ var choices = products.choice(5, new Random());
 var sample = products.sample(5, new Random());
 ```
 
-Fixed-arity Product overloads preserve result types for up to five dimensions: two dimensions produce Tuple2, three produce Tuple3, and so on. Six or more dimensions use the untyped list-based builder. Ranks are zero-based and use BigInteger where required.
+Fixed-arity Product overloads preserve result types for up to five dimensions: two dimensions produce Tuple2, three produce Tuple3, and so on. Six or more dimensions use the untyped list-based builder. Ranks are zero-based and use `BigInteger` where required.
 
 ## Performance
 
-Project JMH full-traversal measurements report Simple Product at approximately 2.1×–2.4× the speed of nested Java Streams for tested dimension sizes 5–40 (up to 2.56 million tuples). These are workload-specific observations, not guarantees. Tuple representation, allocation, dimension sizes and downstream work affect results; benchmark your own workload.
+Project JMH full-traversal measurements report Simple Product at approximately 2.1×–2.4× the speed of nested Java Streams for tested cases with four dimensions of equal size, from 5 through 40 (up to `40^4 = 2,560,000` tuples). These are workload-specific observations, not guarantees. Tuple representation, allocation, dimension sizes and downstream work affect results; benchmark your own workload.
 
 These Simple Product measurements must not be confused with Conditional Product benchmarks, which use different workloads and solve a different problem.
 
