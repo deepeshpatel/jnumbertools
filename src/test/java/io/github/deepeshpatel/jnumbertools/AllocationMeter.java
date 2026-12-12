@@ -45,7 +45,7 @@ public final class AllocationMeter {
      * the JIT compiling in the background.
      */
     public static double bytesPerCall(Runnable operation, int warmupCalls, int calls) {
-        long threadId = Thread.currentThread().threadId();
+        long threadId = Thread.currentThread().getId();
         for (int i = 0; i < warmupCalls; i++) {
             operation.run();
         }
