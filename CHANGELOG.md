@@ -6,11 +6,21 @@ All notable changes to JNumberTools are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Added integer partition generation through `Partition.of(n)`, with non-increasing lexicographical order, exact `BigInteger` counts and ranks, rank-based generation, every-Mth generation, random choice and sampling.
+- Added factory-based inclusive part-count bounds.
+- Added factory-based partition ordering with `Partition.of(n, order)` and `Partition.of(n, order, minPartCount, maxPartCount)`. All traversal and rank-based operations use the selected order.
+- Added partition-specific `generate()` and `generateMth(step, start)` methods so traversal explicitly follows the configured `PartitionOrder`.
 - Added a default interpreted fallback for Lambda rules that exceed the 1,000,000 predicate-probe compilation limit. Interpreted traversal and `isEmpty()` remain available, while exact count/rank-based operations are unsupported; callers can select `ProbeLimitFallback.THROW` for fail-fast behavior.
 - Added regression coverage for an over-limit scoped Lambda predicate using the default interpreted fallback.
 
+### Removed
+- Removed the partition builder's implementation of the common `Builder` interface. Its partition-specific `generate()` and `generateMth(step, start)` methods always follow the configured order.
+- Removed builder-level part-count mutators (`withParts(...)`, `minPartCount(...)`, `maxPartCount(...)`) and count overloads (`count(partCount)`, `countAtMostParts(...)`, `countAtLeastParts(...)`). Configure part-count bounds through `Partition.of(n, order, minPartCount, maxPartCount)` and use `count()` for the configured range.
+- Removed minimum/maximum part-value constraints and distinct-part partition support.
+
 ### Documentation
 - Updated product guidance, validation notes, Javadocs and LLM reference files to describe the interpreted fallback, its traversal limitations, and typed versus array-based Lambda entry points.
+- Added the integer partition guide and examples to the README and LLM reference files, including all supported orderings, factory-based part-count bounds and rank/random-selection semantics.
 
 ## [5.0.0] - Released 2026-11-28
 
@@ -141,7 +151,7 @@ All notable changes to JNumberTools are recorded here. The format follows
   `count()`, `isEmpty()`, `lexOrder()`, `lexOrderMth(...)`, `byRanks(...)`, `choice(...)` and `sample(...)`
   work on the valid tuples only, without enumerating the full product, and ranks are `BigInteger`.
   Rules are evaluated on pairs of dimensions; dimensions linked in a loop are solved together and the
-  size of such a group is limited. See `docs/products/README.md` and `ValidationRules.md`.
+  size of such a group is limited. See `docs/products/README.md` and `.agents/skills/jnumbertools-engineering/references/ValidationRules.md`.
 
 ### Changed
 
@@ -283,7 +293,7 @@ builders, so **it contains breaking changes**. See the migration table below bef
   taking a `Calculator` were removed); the static `unRank` performs no bound check. Prefer
   `unrankOf()` and `rankOf()`.
 - `PermutationGroup` (package `experiments.abstractalgebra`) methods are now static.
-- **Input validation is now defined by [ValidationRules.md](ValidationRules.md) and is performed by
+- **Input validation is now defined by [Validation rules](.agents/skills/jnumbertools-engineering/references/ValidationRules.md) and is performed by
   the builders and the `rankOf()` / `unrankOf()` helpers.** Null inputs, negative sizes, counts or
   frequencies, and out-of-range ranks signal an error, and so do arguments that were previously
   accepted or failed in a different way. Empty domains are valid and behave as the document
@@ -309,7 +319,7 @@ builders, so **it contains breaking changes**. See the migration table below bef
   multiset counting helpers and `clearCaches()`.
 - Public data structures in `datastructure`: `FenwickTree`, `FreqVector`, `BinomialCoefficientMap`
   and `TwoLevelMap`.
-- Documentation: a restructured README with one page per generator family, `ValidationRules.md`,
+- Documentation: a restructured README with one page per generator family, `.agents/skills/jnumbertools-engineering/references/ValidationRules.md`,
   and a javadoc overview with package documentation.
 
 ### Changed

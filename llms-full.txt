@@ -1,12 +1,13 @@
 # JNumberTools — Full API Examples
 
-JNumberTools is a Java 21+ library for combinatorics and number theory. It provides generators for permutations, derangements, combinations, subsets and three Cartesian product builder families: Simple Product, Constrained Product and Pre-Compiled Conditional Product (with Pairwise Rules and a Lambda Engine), together with ranking, unranking, number-system representations and mathematical functions.
+JNumberTools is a Java 21+ library for combinatorics and number theory. It provides generators for permutations, derangements, combinations, subsets, integer partitions and three Cartesian product builder families: Simple Product, Constrained Product and Pre-Compiled Conditional Product (with Pairwise Rules and a Lambda Engine), together with ranking, unranking, number-system representations and mathematical functions.
 
 ## Common conventions
 
 - Ranks are zero-based: rank `0` identifies the first result.
-- `lexOrder()` generates results in lexicographical order.
-- `lexOrderMth(m, start)` generates every `m`-th result, beginning at rank `start`.
+- `lexOrder()` generates results in lexicographical order on builder types that expose that operation.
+- `lexOrderMth(m, start)` generates every `m`-th result, beginning at rank `start`, on builder types that expose that operation.
+- Integer partitions use `generate()` and `generateMth(step, start)`; both follow the `PartitionOrder` selected at construction.
 - `byRanks(...)` generates results at the specified ranks. The sequence of requested ranks determines the output sequence.
 - `choice(n, random)` selects `n` results with replacement; duplicates are possible.
 - `sample(n, random)` selects `n` distinct results without replacement.
@@ -23,6 +24,7 @@ import io.github.deepeshpatel.jnumbertools.entrypoint.Permutation;
 import io.github.deepeshpatel.jnumbertools.entrypoint.Combination;
 import io.github.deepeshpatel.jnumbertools.entrypoint.Derangement;
 import io.github.deepeshpatel.jnumbertools.entrypoint.Subset;
+import io.github.deepeshpatel.jnumbertools.entrypoint.Partition;
 import io.github.deepeshpatel.jnumbertools.datastructure.Calculator;
 import io.github.deepeshpatel.jnumbertools.numbersystem.Factoradic;
 import io.github.deepeshpatel.jnumbertools.numbersystem.Permutadic;
@@ -173,84 +175,35 @@ A subset generator includes the empty set `[]` (the empty set, ∅) when using `
 
 ---
 
-# 4. Cartesian Products
+---
 
-Use the `Product` static entry point in `io.github.deepeshpatel.jnumbertools.entrypoint`. It exposes three builder families: Simple Product, Constrained Product and Pre-Compiled Conditional Product. The conditional builder provides Pairwise Rules and a Lambda Engine.
+# Integer Partitions
 
-## 4.1 Simple Product
+An integer partition expresses a non-negative integer as a sum of positive integers. Each result is an immutable list of positive integers in non-increasing order. The empty list is the single partition of zero.
 
-Pass one list for each dimension, in tuple order:
+Create a builder with `Partition.of(n)`; the default order is non-increasing lexicographical order. Select another order with `Partition.of(n, order)`, or also provide inclusive part-count bounds with `Partition.of(n, order, minPartCount, maxPartCount)`.
 
-```java
-var colors = List.of("Red", "Green");
-var sizes = List.of("S", "M");
-var product = Product.simple(colors, sizes);
-
-product.lexOrder().forEach(System.out::println);
-product.lexOrderMth(2, 0).forEach(System.out::println);
-product.byRanks(0, 2, 3).forEach(System.out::println);
-product.choice(3, new Random()).forEach(System.out::println);
-product.sample(3, new Random()).forEach(System.out::println);
-```
-
-## 4.2 Constrained Product
-
-Each constrained dimension contributes a selection, not a single element. One dimension produces a `List<A>`. Two through five dimensions produce `Tuple2` through `Tuple5`, with each component holding that dimension's selected list. Six or more dimensions use the untyped builder and its flattened list result.
+Supported `PartitionOrder` values:
+- `LEXICOGRAPHICAL`: non-increasing lexicographical order.
+- `REVERSE_LEXICOGRAPHICAL`: exact reverse of lexicographical order.
+- `PART_COUNT_ASCENDING`: fewer parts first; lexicographical order within each part-count group.
+- `PART_COUNT_DESCENDING`: more parts first; lexicographical order within each part-count group.
 
 ```java
-var colors = List.of("Red", "Green", "Blue");
-var sizes = List.of(10, 20, 30);
+import io.github.deepeshpatel.jnumbertools.entrypoint.Partition;
+import io.github.deepeshpatel.jnumbertools.generator.partition.PartitionOrder;
 
-Product.constrained()
-    .distinct(2, colors)
-    .multiSelect(2, sizes)
-    .lexOrder()
-    .forEach(result -> {
-        List<String> selectedColors = result.first();
-        List<Integer> selectedSizes = result.second();
-        System.out.println(selectedColors + " / " + selectedSizes);
-    });
+var builder = Partition.of(7, PartitionOrder.PART_COUNT_ASCENDING, 2, 4);
+builder.generate().forEach(System.out::println);
 ```
 
-The first dimension can use `distinct(quantity, elements)`, `multiSelect(quantity, elements)` or `inRange(from, to, elements)`. Later dimensions use `distinct`, `multiSelect` or `inRange`. The typed builder supports lexicographical traversal, every-M-th traversal, rank-based access, counting and random selection. A shared `Calculator` can be supplied with `Product.constrained(calculator)`.
+All traversal and rank-based operations use the selected order: `generate()`, `generateMth(step, start)`, `byRanks(...)`, `rank(...)`, `choice(...)` and `sample(...)`.
 
-Selections from `inRange` dimensions may have different lengths; each remains grouped in its own tuple component.
-## 4.3 Pre-Compiled Conditional Product — Pairwise Rules
+The factory's `minPartCount` and `maxPartCount` arguments constrain the number of parts. Equal factory bounds select exactly that number of parts. `count()` returns the exact `BigInteger` count for the configured part-count range, independent of ordering.
 
-```java
-var os = List.of("Windows", "macOS", "Linux");
-var browsers = List.of("Chrome", "Safari", "Firefox");
-var networks = List.of("WiFi", "4G");
+`rank(partition)` returns the zero-based rank in the selected order, and `byRanks(ranks)` resolves ranks in that order. `generateMth(step, start)` generates every `step`-th partition from the supplied starting rank; both arguments are required. `choice(count, random)` samples with replacement, while `sample(count, random)` samples without replacement. Both use the selected order's rank space.
 
-var configs = Product.conditional(os, browsers, networks)
-    .when(browsers).is("Safari").then(os).isOneOf("macOS")
-    .when(networks).is("4G").then(os).isNot("Linux");
-
-configs.count();
-configs.lexOrder().forEach(System.out::println);
-configs.byRanks(0, 2).forEach(System.out::println);
-```
-
-Pairwise rules are compiled into constraints so invalid branches can be pruned before complete tuples are generated. The builder supports counting, lexicographical/rank traversal and random selection.
-
-## 4.4 Pre-Compiled Conditional Product — Lambda Engine
-
-The conditional builder also supports `withLambda(...)`. Typed whole-product predicate overloads are available for one through five dimensions; the no-argument form supports array-based predicates for arbitrary dimension counts.
-
-```java
-Product.conditional(os, browsers, networks)
-    .withLambda(os, browsers, networks)
-    .when((system, browser, network) ->
-        !system.equals("Linux") || browser.equals("Firefox") || browser.equals("Safari"))
-    .lexOrder()
-    .forEach(System.out::println);
-```
-
-Scoped predicates can be declared with `.when(dimensions...).matches(predicate)`. They inspect only the selected dimensions; unscoped predicates inspect all dimensions registered at that point. Rules within the 1,000,000-probe limit are compiled into constraints. Above that limit, the default `ProbeLimitFallback.INTERPRETED` retains the predicate as a guard for lazy evaluation during traversal. Use `ProbeLimitFallback.THROW` to reject an over-limit rule instead.
-
-When using the typed Lambda API, pass the dimensions explicitly to `withLambda(dim1, ...)` (one through five dimensions) to retain the typed result shape. Calling no-argument `withLambda()` selects the array-based API, whose predicate receives an `Object[]` and supports arbitrary dimension counts. For Simple and Conditional Products, one dimension yields its element type and two through five dimensions yield `Tuple2` through `Tuple5`; six or more dimensions use the untyped builder. For Constrained Product, one dimension yields `List<A>`; two through five dimensions yield `Tuple2` through `Tuple5` with a selected list in each component; six or more dimensions use the flattened untyped result.
-
-With an interpreted guard, `lexOrder()`, `anyOrder()` and `isEmpty()` remain supported. `count()`, `byRanks(...)`, `lexOrderMth(...)`, `choice(...)` and `sample(...)` throw `UnsupportedOperationException`, because the guard is not represented in the exact counting/ranking plan. Interpreted traversal uses a sequential full-width odometer, checks compiled constraints before guards, and does not retain prefix-pruning or parallel partitioning. Predicates must be deterministic and side-effect-free; invocation count and timing are not guaranteed.
+`Partition.of(0)` has one partition: the empty list `[]`. Parts are positive and non-increasing. Generators are lazy and re-iterable.
 
 # 5. Derangements
 
@@ -469,7 +422,7 @@ For a valid combinatorial object, ranking and unranking are inverse operations.
 5. **Lazy generation:** Generator methods return lazy, re-iterable generators. They do not necessarily materialize all results in memory.
 6. **Product builder differences:** Simple Product, Constrained Product and Pre-Compiled Conditional Product are the three product builder families. The conditional family provides Pairwise Rules and a Lambda Engine. The Constrained Product supports `lexOrder()`, `lexOrderMth(...)`, `byRanks(...)`, `choice(...)`, `sample(...)`, `count()` and `isEmpty()`. Its typed API preserves dimension boundaries for one through five dimensions; six or more dimensions use the untyped flattened result. The conditional family supports rank-based access and exact counting. The Lambda Engine additionally provides `anyOrder()`, which does not guarantee lexicographical order. Typed whole-product predicates support one through five dimensions; pass dimensions explicitly to `withLambda(...)` to preserve typed results, while no-argument `withLambda()` is array-based. Scoped predicates inspect only their selected dimensions, while unscoped predicates inspect all dimensions registered at that point. Rules within the probe limit are compiled before tuple generation; over-limit rules default to interpreted traversal, where exact count/rank-based operations are unsupported.
 7. **Empty results:** A generator may have zero results. A generator containing one empty tuple is not empty.
-8. **Validation:** Input constraints and exception behavior are specified in the repository's `ValidationRules.md`.
+8. **Validation:** Input constraints and exception behavior are specified in the repository's `.agents/skills/jnumbertools-engineering/references/ValidationRules.md`.
 
 Use the relevant builder family and documented methods. Do not assume that similarly named builders expose identical operations.
 

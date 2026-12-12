@@ -4,7 +4,7 @@
 
 **JNumberTools** is a lightweight, zero-runtime-dependency Java library for combinatorics and number theory, requiring Java 21 or later.
 
-It provides an intuitive, fluent, builder-based API for everyday combinatorial operations such as permutations, combinations, subsets, derangements and Cartesian products. You can get started with just a few lines of code, without needing to understand the underlying algorithms or mathematical details.
+It provides an intuitive, fluent, builder-based API for everyday combinatorial operations such as permutations, combinations, subsets, derangements, integer partitions and Cartesian products. You can get started with just a few lines of code, without needing to understand the underlying algorithms or mathematical details.
 
 JNumberTools is designed to be equally useful for simple, everyday tasks and more advanced requirements. As your needs grow, the same consistent API gives you access to exact counting, ranking and unranking, random selection, lazy generation, constrained and conditional products, and arbitrary-precision (`BigInteger`) support.
 
@@ -73,6 +73,7 @@ The library uses dedicated static entry points for generator creation:
 | `Combination` | Unique, repetitive and multiset combinations |
 | `Subset` | All subsets or subsets within a size range |
 | `Derangement` | Fixed-point-free permutations |
+| `Partition` | Integer partitions with selectable lexicographical/part-count ordering |
 | `Product` | Simple, constrained and conditional Cartesian products |
 | `Rank` / `Unrank` | Ranking and unranking permutations, derangements and combinations |
 
@@ -86,6 +87,7 @@ import java.math.BigInteger;
 var permutations = Permutation.unique("A", "B", "C").lexOrder();
 var combinations = Combination.unique(3, "A", "B", "C", "D").lexOrder();
 var subsets = Subset.of("A", "B", "C").inRange(1, 2).lexOrder();
+var partitions = Partition.of(5).generate();
 var products = Product.simple(List.of("Linux", "Windows"), List.of("Firefox", "Chrome"));
 
 BigInteger rank = Rank.permutation().unique(2, 0, 1);
@@ -94,7 +96,25 @@ int[] permutation = Unrank.permutation().unique(rank, 3);
 
 JNumberTools provides three Cartesian product builder families: Simple Product, Constrained Product, and Conditional Product. The Conditional Product offers two approaches to expressing rules: Pairwise Rules and the Lambda Engine. The available operations depend on the builder type; consult the [Products guide](docs/products/README.md).
 
-The argument checks and exceptions for public operations are specified in [ValidationRules.md](ValidationRules.md).
+## Integer partitions
+
+Create a builder with `Partition.of(n)`; its default order is non-increasing lexicographical order. Select an order at construction with `Partition.of(n, order)`, or also provide inclusive part-count bounds with `Partition.of(n, order, minPartCount, maxPartCount)`.
+
+Supported orders are `LEXICOGRAPHICAL`, `REVERSE_LEXICOGRAPHICAL`, `PART_COUNT_ASCENDING` and `PART_COUNT_DESCENDING`. Part-count orders retain lexicographical order within each part-count group.
+
+```java
+import io.github.deepeshpatel.jnumbertools.entrypoint.Partition;
+import io.github.deepeshpatel.jnumbertools.generator.partition.PartitionOrder;
+
+var partitions = Partition.of(7, PartitionOrder.PART_COUNT_ASCENDING, 2, 4);
+partitions.generate().forEach(System.out::println);
+```
+
+The selected order is used consistently by `generate()`, `generateMth(step, start)`, `byRanks(...)`, `rank(...)`, `choice(...)` and `sample(...)`. Unlike the other generator builders, `PartitionBuilder` uses `generate()` rather than `lexOrder()`; `generateMth(step, start)` likewise follows the selected `PartitionOrder`. Counting is independent of order. `count()` returns the exact number of partitions satisfying the factory's part-count bounds.
+
+See the [Integer Partitions guide](docs/partitions/README.md) for ranking, random selection and edge cases.
+
+The argument checks and exceptions for public operations are specified in [Validation rules](.agents/skills/jnumbertools-engineering/references/ValidationRules.md).
 
 ![License](https://img.shields.io/github/license/deepeshpatel/jnumbertools)
 ![Stars](https://img.shields.io/github/stars/deepeshpatel/jnumbertools?style=social)
@@ -108,4 +128,5 @@ The argument checks and exceptions for public operations are specified in [Valid
 5. [Cartesian Products: simple, constrained and conditional products (Pairwise Rules and Lambda Engine)](docs/products/README.md)
 6. [Ranking of permutations & combinations: 8 different types of rankings](docs/ranking/README.md)
 7. [Number system algorithms: 4 different types for combinatorics](docs/numbersystem/README.md)
-8. [Math Functions](docs/calculator/README.md)
+8. [Integer Partitions](docs/partitions/README.md)
+9. [Math Functions](docs/calculator/README.md)

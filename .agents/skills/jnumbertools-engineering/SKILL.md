@@ -7,8 +7,8 @@ description: Project-specific guidance for AI assistants reviewing, modifying, t
 
 ## 1. Source of truth
 
-- `ValidationRules.md` is the authoritative specification for expected behaviour and validation.
-- Read `ValidationRules.md` before reviewing or changing validation, builders, generators, or related tests.
+- `.agents/skills/jnumbertools-engineering/references/ValidationRules.md` is the authoritative specification for expected behaviour and validation.
+- Read `.agents/skills/jnumbertools-engineering/references/ValidationRules.md` before reviewing or changing validation, builders, generators, or related tests.
 - The **rules section** defines the behavioural contract. Do not reinterpret, weaken, strengthen, or silently amend those rules while implementing or reviewing code.
 - The implementation-status section may become outdated. Treat it as a report that must be checked against the current source and tests, not as the specification.
 - If the rules and implementation appear inconsistent, report the discrepancy. Do not resolve it by silently changing the rules.
@@ -67,7 +67,7 @@ description: Project-specific guidance for AI assistants reviewing, modifying, t
 - If a proposed test fails to compile, uses the wrong builder method, or bypasses the supported API, correct the test before drawing conclusions.
 - If a test passes, withdraw the alleged defect unless there is a clearly different, independently reproducible scenario.
 - Distinguish among:
-  - **Confirmed defect:** a public, supported usage path violates `ValidationRules.md` or another documented public contract, demonstrated by a reproducible test or equivalent concrete evidence.
+  - **Confirmed defect:** a public, supported usage path violates `.agents/skills/jnumbertools-engineering/references/ValidationRules.md` or another documented public contract, demonstrated by a reproducible test or equivalent concrete evidence.
   - **Potential concern:** a plausible risk not yet demonstrated.
   - **Design preference:** an optional improvement that is not a correctness defect.
   - **Documentation discrepancy:** documentation does not describe the current implementation accurately.
@@ -87,7 +87,7 @@ For each suspected issue:
 
 Additional constraints:
 
-- Do not change production code merely to satisfy a test that contradicts `ValidationRules.md`.
+- Do not change production code merely to satisfy a test that contradicts `.agents/skills/jnumbertools-engineering/references/ValidationRules.md`.
 - Do not add redundant validation at multiple layers without a demonstrated reason.
 - Preserve established API behaviour and mathematical conventions unless a rule or explicit user request requires a change.
 - Avoid speculative refactoring, unnecessary abstraction, and changes unrelated to the requested task.
@@ -99,7 +99,7 @@ Additional constraints:
 When reporting findings, include:
 
 - **Classification:** confirmed defect, potential concern, design preference, or documentation discrepancy.
-- **Relevant rule/contract:** identify the applicable part of `ValidationRules.md` or public documentation.
+- **Relevant rule/contract:** identify the applicable part of `.agents/skills/jnumbertools-engineering/references/ValidationRules.md` or public documentation.
 - **Public API path:** show the builder method and normal usage route.
 - **Evidence:** cite the relevant implementation and existing/new test locations.
 - **Reproduction:** provide a minimal builder-based test where practical.
@@ -111,7 +111,7 @@ Be precise about certainty. If the evidence does not establish a defect, say so.
 ## 9. Scope and collaboration
 
 - Follow the user's requested scope. Do not turn a narrow documentation or test request into an unsolicited redesign.
-- Ask before changing public API contracts, mathematical definitions, or the rules section of `ValidationRules.md`.
-- Treat `ValidationRules.md` rules as general behavioural requirements, not Java-specific implementation instructions.
+- Ask before changing public API contracts, mathematical definitions, or the rules section of `.agents/skills/jnumbertools-engineering/references/ValidationRules.md`.
+- Treat `.agents/skills/jnumbertools-engineering/references/ValidationRules.md` rules as general behavioural requirements, not Java-specific implementation instructions.
 - Prefer verifying behaviour with the user over insisting on speculative findings.
 - When the user reports that a proposed test passes, acknowledge the result and update or withdraw the corresponding finding.

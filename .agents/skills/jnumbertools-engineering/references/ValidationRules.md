@@ -339,3 +339,48 @@ The zero-size `sample(0)` and `choice(0)` behavior and empty conditional-rule va
 covered by the implementation and regression tests. Concrete Java exception classes remain
 implementation details: signaling *any* error for null input or invalid arguments satisfies the
 language-agnostic contract (see header).
+
+
+## INTEGER PARTITIONS
+
+A partition of a non-negative integer is a non-increasing sequence of positive
+integers whose sum is the target. Repeated parts are allowed. The empty sequence
+is the single partition of zero.
+
+The Java API configures the enumeration order and inclusive part-count bounds
+when the builder is created:
+
+- `Partition.of(n)` creates a builder in lexicographical order with the full
+  part-count range.
+- `Partition.of(n, order)` selects an enumeration order.
+- `Partition.of(n, order, minPartCount, maxPartCount)` also selects inclusive
+  minimum and maximum numbers of parts. Equal bounds select partitions with
+  exactly that many parts.
+
+Supported orders are `LEXICOGRAPHICAL`, `REVERSE_LEXICOGRAPHICAL`,
+`PART_COUNT_ASCENDING` and `PART_COUNT_DESCENDING`. Part-count orders group
+partitions by number of parts and use lexicographical order within each group.
+
+| Condition | Count / Result | Interpretation |
+|---|---:|---|
+| Target = 0 and the configured part-count range includes 0 | 1 | The empty partition |
+| Target = 0 and the configured part-count range excludes 0 | 0 | No partition satisfies the bounds |
+| Target > 0 and the configured part-count range is satisfiable | Exact partition count | All partitions satisfying the part-count bounds |
+| Configured part-count bounds are contradictory or cannot be met | 0 | Empty result; generation returns no partitions |
+| Repeated parts | Allowed | A part may occur more than once |
+| Part values | Positive and non-increasing | These are defining properties of a partition, not configurable constraints |
+
+**Error cases**
+
+| Condition | Error |
+|---|---|
+| Negative target | Invalid-argument error |
+| Negative minimum or maximum part count | Invalid-argument error |
+| Null ordering or null partition input | Null-input error |
+| Partition contains a null, non-positive, or increasing part | Invalid-argument error |
+| Partition sum differs from the target, or its part count is outside the configured bounds | Invalid-argument error |
+| Rank is negative or greater than or equal to the count | Invalid-argument error |
+
+Counts and ranks are exact arbitrary-precision integers. Implementations may use
+bounded primitive arithmetic internally, but must fall back to arbitrary-precision
+arithmetic before overflow; the public result must never wrap or lose precision.
