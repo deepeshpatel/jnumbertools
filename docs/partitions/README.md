@@ -1,4 +1,4 @@
-[Home](../../README.md)
+[Home](../index.md)
 </br>[Permutation Generators](../permutations/README.md)
 </br>[Derangement Generators](../derangements/README.md)
 </br>[Combination Generators](../combinations/README.md)
@@ -71,7 +71,7 @@ Both random-selection operations use the selected order's rank space.
 - Counts and ranks use `BigInteger`.
 - Generators are lazy and re-iterable.
 
-[Home](../../README.md)
+[Home](../index.md)
 </br>[Permutation Generators](../permutations/README.md)
 </br>[Derangement Generators](../derangements/README.md)
 </br>[Combination Generators](../combinations/README.md)
