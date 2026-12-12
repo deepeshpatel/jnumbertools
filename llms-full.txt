@@ -429,9 +429,96 @@ Use the relevant builder family and documented methods. Do not assume that simil
 
 ## Product API details
 
-The `Product` entry point exposes three builder families: `Product.simple(list1, list2, ...)` for an unconstrained Cartesian product; `Product.constrained()` for combination, multi-selection and subset-range dimensions; and `Product.conditional(list1, list2, ...)` for a Pre-Compiled Conditional Product. The conditional builder supports Pairwise Rules and a Lambda Engine configured through `withLambda(...)` or `withLambda()`.
+The `Product` entry point exposes three builder families. The typed overloads cover one through five dimensions; the varargs overloads remain available when the number of dimensions is not known at compile time.
 
-The Lambda Engine has typed whole-product predicate overloads for one through five dimensions. Pass those dimensions to `withLambda(dim1, ...)` to preserve typed results. No-argument `withLambda()` selects the array-based form for arbitrary dimensions. Scoped rules use `.when(dimensions...).matches(predicate)`. Rules within the 1,000,000-probe limit are compiled. Above the limit, the default is lazy interpreted evaluation; `lexOrder()`, `anyOrder()` and `isEmpty()` remain supported, while `count()`, `byRanks(...)`, `lexOrderMth(...)`, `choice(...)` and `sample(...)` are unsupported. Use `ProbeLimitFallback.THROW` for fail-fast behavior.
+### Simple Product
+
+Use `Product.simple(...)` when every combination of the supplied dimensions is valid.
+
+```java
+var oneDimension = Product.simple(List.of("Linux", "Windows"));
+// Stream elements are String values.
+
+var twoDimensions = Product.simple(
+        List.of("Linux", "Windows"),
+        List.of("Firefox", "Chrome"));
+// Stream elements are Tuple2<String, String> values.
+
+var fiveDimensions = Product.simple(
+        List.of("Linux"), List.of("Firefox"), List.of("WiFi"),
+        List.of("PostgreSQL"), List.of("US"));
+// Stream elements are Tuple5 values.
+
+var arbitraryDimensions = Product.simple(
+        List.of("Linux"), List.of("Firefox"), List.of("WiFi"),
+        List.of("PostgreSQL"), List.of("US"), List.of("Production"));
+// The varargs API yields the untyped list-based result.
+```
+
+Typed overloads return the element itself for one dimension and `Tuple2` through `Tuple5` for two through five dimensions. Six or more dimensions use the untyped varargs builder.
+
+### Constrained Product
+
+Use `Product.constrained()` when each dimension contributes a selection rather than a single element. The selection methods include `distinct` (combinations without repetition), `multiSelect` (combinations with repetition), and `inRange` (subsets within an inclusive size range).
+
+```java
+var products = Product.constrained()
+        .distinct(2, List.of("red", "green", "blue"))
+        .multiSelect(2, List.of("S", "M", "L"))
+        .lexOrder();
+
+// Each result is Tuple2<List<String>, List<String>>.
+```
+
+The one-dimensional typed form yields a `List<A>`. Two through five dimensions yield `Tuple2` through `Tuple5`, with each tuple component typed as a list. Six or more dimensions use the untyped builder. A shared `Calculator` can be supplied with `Product.constrained(calculator)` to share combinatorial caches.
+
+### Conditional Product
+
+Use `Product.conditional(...)` when pairwise or multi-dimension constraints determine which tuples are valid.
+
+```java
+var os = List.of("Linux", "Windows");
+var browsers = List.of("Firefox", "Chrome");
+
+var products = Product.conditional(os, browsers)
+    .when(os).is("Linux").then(browsers).isOneOf("Firefox")
+    .lexOrder();
+```
+
+One through five dimensions have typed result shapes: the element itself for one dimension and `Tuple2` through `Tuple5` for two through five dimensions. The varargs overload supports arbitrary dimension counts and returns the untyped form.
+
+### Pairwise Rules
+
+Pairwise rules connect a value in one dimension to accepted values in another dimension. The rule chain is evaluated during product traversal; use it when a constraint can be expressed as a set of dimension-to-dimension relationships.
+
+```java
+var products = Product.conditional(os, browsers, networks)
+    .when(os).is("Linux").then(browsers).isOneOf("Firefox", "Chrome")
+    .when(os).is("Windows").then(networks).isOneOf("WiFi", "Ethernet")
+    .lexOrder();
+```
+
+### Lambda Engine
+
+The Lambda Engine expresses constraints as Java predicates. Pass the dimensions to `withLambda(dimensions...)` to retain typed tuple results for one through five dimensions. The no-argument `withLambda()` form uses array-based predicates and supports arbitrary dimension counts.
+
+```java
+var typed = Product.conditional(os, browsers)
+    .withLambda(os, browsers)
+    .when((system, browser) ->
+        !system.equals("Linux") || browser.equals("Firefox"))
+    .lexOrder();
+
+var arrayBased = Product.conditional(dimensions)
+    .withLambda()
+    .when(values -> values[0].equals("Linux")
+        ? values[1].equals("Firefox") : true)
+    .lexOrder();
+```
+
+Scoped predicates use `.when(selectedDimensions...).matches(predicate)` to inspect only the selected dimensions. Unscoped predicates inspect all dimensions registered at that point. Probe counts are based on the selected dimensions, not necessarily the full product.
+
+Rules within the 1,000,000-probe limit are compiled before tuple generation. Above the limit, the default is lazy interpreted evaluation; `lexOrder()`, `anyOrder()` and `isEmpty()` remain supported, while `count()`, `byRanks(...)`, `lexOrderMth(...)`, `choice(...)` and `sample(...)` are unsupported. Use `ProbeLimitFallback.THROW` to fail fast instead of using interpreted evaluation. Predicates should be deterministic and free of side effects.
 
 
 ---

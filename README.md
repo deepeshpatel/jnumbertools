@@ -30,7 +30,7 @@ Whether you need a simple permutation generator or are building a more sophistic
 
 ## Latest Version
 
-The next release target is **5.1.0**.
+The next release target is **6.0.0**.
 
 Add the following dependency to your project.
 
@@ -38,17 +38,17 @@ Add the following dependency to your project.
 <dependency>
     <groupId>io.github.deepeshpatel</groupId>
     <artifactId>jnumbertools</artifactId>
-    <version>5.1.0</version>
+    <version>6.0.0</version>
 </dependency>
 ```
 
 **Gradle**
 ```gradle
-implementation 'io.github.deepeshpatel:jnumbertools:5.1.0'
+implementation 'io.github.deepeshpatel:jnumbertools:6.0.0'
 ```
 **SBT**
 ```sbt
-libraryDependencies += "io.github.deepeshpatel" % "jnumbertools" % "5.1.0"
+libraryDependencies += "io.github.deepeshpatel" % "jnumbertools" % "6.0.0"
 ```
 
 ## Performance

@@ -86,6 +86,17 @@ class PartitionBuilderTest {
     }
 
     @Test
+    void rankAndUnrankAreStackSafeForPartitionsWithManyParts() {
+        int n = 10_000;
+        List<Integer> allOnes = java.util.Collections.nCopies(n, 1);
+        var builder = Partition.of(n, PartitionOrder.LEXICOGRAPHICAL, n, n);
+
+        assertEquals(BigInteger.ZERO, builder.rank(allOnes));
+        assertEquals(allOnes, builder.byRanks(List.of(BigInteger.ZERO))
+                .stream().findFirst().orElseThrow());
+    }
+
+    @Test
     void boundedPartCountTotalsUseBigIntegerFallbackForLargeTargets() {
         // This bounded range has a total above LONG_LIMIT, forcing exact BigInteger bucket totals.
         assertEquals(new BigInteger("9079676694759473907656758"),

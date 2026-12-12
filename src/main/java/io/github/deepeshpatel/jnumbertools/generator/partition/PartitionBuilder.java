@@ -207,25 +207,82 @@ public final class PartitionBuilder {
 
     /** Returns a count below LONG_LIMIT, or -1 when a required sum reaches the threshold. */
     private long countLong(int remaining, int largestAllowed, int partsUsed, Map<State, Long> memo) {
+        long terminal = terminalCount(remaining, largestAllowed, partsUsed);
+        if (terminal >= 0) return terminal;
+
+        State root = new State(remaining, largestAllowed, partsUsed);
+        Long cached = memo.get(root);
+        if (cached != null) return cached;
+
+        java.util.ArrayDeque<LongCountFrame> stack = new java.util.ArrayDeque<>();
+        stack.push(new LongCountFrame(root));
+        while (!stack.isEmpty()) {
+            LongCountFrame frame = stack.peek();
+            if (frame.nextPart == 0) {
+                stack.pop();
+                memo.put(frame.state, frame.total);
+                if (stack.isEmpty()) return frame.total;
+                LongCountFrame parent = stack.peek();
+                if (frame.total < 0 || parent.total >= LONG_LIMIT - frame.total) {
+                    parent.total = -1;
+                    parent.nextPart = 0;
+                } else {
+                    parent.total += frame.total;
+                }
+                continue;
+            }
+
+            int part = frame.nextPart--;
+            int childRemaining = frame.state.remaining - part;
+            int childPartsUsed = frame.state.partsUsed + 1;
+            int childLargest = part;
+            long childTerminal = terminalCount(childRemaining, childLargest, childPartsUsed);
+            if (childTerminal >= 0) {
+                if (childTerminal < 0 || frame.total >= LONG_LIMIT - childTerminal) {
+                    frame.total = -1;
+                    frame.nextPart = 0;
+                } else {
+                    frame.total += childTerminal;
+                }
+                continue;
+            }
+
+            State childState = new State(childRemaining, childLargest, childPartsUsed);
+            Long childCached = memo.get(childState);
+            if (childCached != null) {
+                if (childCached < 0 || frame.total >= LONG_LIMIT - childCached) {
+                    frame.total = -1;
+                    frame.nextPart = 0;
+                } else {
+                    frame.total += childCached;
+                }
+            } else {
+                stack.push(new LongCountFrame(childState));
+            }
+        }
+        throw new IllegalStateException("Unable to resolve partition count");
+    }
+
+    private long terminalCount(int remaining, int largestAllowed, int partsUsed) {
         if (remaining == 0) {
             return partsUsed >= minimumParts && partsUsed <= maximumParts ? 1L : 0L;
         }
-        if (remaining < 0 || partsUsed >= maximumParts || largestAllowed < 1) return 0L;
-
-        State state = new State(remaining, largestAllowed, partsUsed);
-        Long cached = memo.get(state);
-        if (cached != null) return cached;
-
-        long total = 0;
-        int largest = Math.min(remaining, largestAllowed);
-        for (int part = largest; part >= 1; part--) {
-            int nextLargest = part;
-            long child = countLong(remaining - part, nextLargest, partsUsed + 1, memo);
-            if (child < 0 || total >= LONG_LIMIT - child) return -1;
-            total += child;
+        if (remaining < 0 || partsUsed >= maximumParts || largestAllowed < 1
+                || remaining < minimumParts - partsUsed) {
+            return 0L;
         }
-        memo.put(state, total);
-        return total;
+        return -1L;
+    }
+
+    private static final class LongCountFrame {
+        private final State state;
+        private int nextPart;
+        private long total;
+
+        private LongCountFrame(State state) {
+            this.state = state;
+            this.nextPart = Math.min(state.remaining, state.largestAllowed);
+        }
     }
 
     /** Checked addition for non-negative counts below LONG_LIMIT. */
@@ -398,26 +455,66 @@ public final class PartitionBuilder {
 
     private BigInteger count(int remaining, int largestAllowed, int partsUsed,
                              Map<State, BigInteger> memo) {
+        BigInteger terminal = terminalBigCount(remaining, largestAllowed, partsUsed);
+        if (terminal != null) return terminal;
+
+        State root = new State(remaining, largestAllowed, partsUsed);
+        BigInteger cached = memo.get(root);
+        if (cached != null) return cached;
+
+        java.util.ArrayDeque<BigCountFrame> stack = new java.util.ArrayDeque<>();
+        stack.push(new BigCountFrame(root));
+        while (!stack.isEmpty()) {
+            BigCountFrame frame = stack.peek();
+            if (frame.nextPart == 0) {
+                stack.pop();
+                memo.put(frame.state, frame.total);
+                if (stack.isEmpty()) return frame.total;
+                stack.peek().total = stack.peek().total.add(frame.total);
+                continue;
+            }
+
+            int part = frame.nextPart--;
+            int childRemaining = frame.state.remaining - part;
+            int childPartsUsed = frame.state.partsUsed + 1;
+            BigInteger childTerminal = terminalBigCount(childRemaining, part, childPartsUsed);
+            if (childTerminal != null) {
+                frame.total = frame.total.add(childTerminal);
+                continue;
+            }
+
+            State childState = new State(childRemaining, part, childPartsUsed);
+            BigInteger childCached = memo.get(childState);
+            if (childCached != null) {
+                frame.total = frame.total.add(childCached);
+            } else {
+                stack.push(new BigCountFrame(childState));
+            }
+        }
+        throw new IllegalStateException("Unable to resolve partition count");
+    }
+
+    private BigInteger terminalBigCount(int remaining, int largestAllowed, int partsUsed) {
         if (remaining == 0) {
             return partsUsed >= minimumParts && partsUsed <= maximumParts
                     ? BigInteger.ONE : BigInteger.ZERO;
         }
-        if (remaining < 0 || partsUsed >= maximumParts || largestAllowed < 1) {
+        if (remaining < 0 || partsUsed >= maximumParts || largestAllowed < 1
+                || remaining < minimumParts - partsUsed) {
             return BigInteger.ZERO;
         }
+        return null;
+    }
 
-        State state = new State(remaining, largestAllowed, partsUsed);
-        BigInteger cached = memo.get(state);
-        if (cached != null) return cached;
+    private static final class BigCountFrame {
+        private final State state;
+        private int nextPart;
+        private BigInteger total = BigInteger.ZERO;
 
-        BigInteger total = BigInteger.ZERO;
-        int largest = Math.min(remaining, largestAllowed);
-        for (int part = largest; part >= 1; part--) {
-            int nextLargest = part;
-            total = total.add(count(remaining - part, nextLargest, partsUsed + 1, memo));
+        private BigCountFrame(State state) {
+            this.state = state;
+            this.nextPart = Math.min(state.remaining, state.largestAllowed);
         }
-        memo.put(state, total);
-        return total;
     }
 
     /**
@@ -469,17 +566,36 @@ public final class PartitionBuilder {
         return new PartitionGenerator(this, ranks);
     }
 
-    /** Convenience overload accepting decimal rank strings. */
+    /**
+     * Creates a generator for the partitions at the supplied zero-based decimal ranks.
+     *
+     * @param ranks decimal representations of zero-based ranks
+     * @return a lazy partition generator
+     * @throws NullPointerException if ranks or one of its elements is null
+     * @throws NumberFormatException if a rank is not a valid integer
+     */
     public PartitionGenerator byRanks(List<String> ranks) {
         return byRanks(Util.toBigIntegers(ranks));
     }
 
-    /** Convenience overload accepting decimal rank strings. */
+    /**
+     * Creates a generator for the partitions at the supplied zero-based decimal ranks.
+     *
+     * @param ranks decimal representations of zero-based ranks
+     * @return a lazy partition generator
+     * @throws NullPointerException if ranks or one of its elements is null
+     * @throws NumberFormatException if a rank is not a valid integer
+     */
     public PartitionGenerator byRanks(String... ranks) {
         return byRanks(Util.toBigIntegers(Arrays.asList(ranks)));
     }
 
-    /** Convenience overload accepting long rank values. */
+    /**
+     * Creates a generator for the partitions at the supplied zero-based long ranks.
+     *
+     * @param ranks zero-based ranks
+     * @return a lazy partition generator
+     */
     public PartitionGenerator byRanks(long... ranks) {
         List<BigInteger> converted = new ArrayList<>(ranks.length);
         for (long rank : ranks) converted.add(BigInteger.valueOf(rank));

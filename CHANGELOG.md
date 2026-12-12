@@ -5,6 +5,10 @@ All notable changes to JNumberTools are recorded here. The format follows
 
 ## [Unreleased]
 
+### Breaking changes
+- Added fixed-arity typed overloads for one through five dimensions to `Product.simple(...)` and `Product.conditional(...)`. These overloads change source-level overload resolution for calls with one through five lists; the untyped varargs overload remains available for arbitrary dimension counts. Constrained-product builders now preserve dimension boundaries in typed results for one through five dimensions, with each tuple component representing a selected list.
+- Removed obsolete product builder entry points and aliases in favor of `Product.simple(...)`, `Product.constrained()`, `Product.conditional(...)`, and the current `distinct`, `multiSelect`, and `inRange` methods.
+
 ### Added
 - Added integer partition generation through `Partition.of(n)`, with non-increasing lexicographical order, exact `BigInteger` counts and ranks, rank-based generation, every-Mth generation, random choice and sampling.
 - Added factory-based inclusive part-count bounds.
