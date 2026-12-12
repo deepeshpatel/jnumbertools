@@ -30,7 +30,7 @@ Typed whole-product predicate overloads are available for one through five dimen
 
 ## Operations on valid tuples
 
-When all Lambda rules are compiled, the builder supports exact counting, traversal, rank access and random selection over valid tuples:
+When Lambda rules are compiled, the builder supports exact counting, traversal, rank access and random selection over valid tuples:
 
 ```java
 BigInteger total = configs.count();
@@ -46,15 +46,17 @@ Ranks are zero-based. The count and rank operations concern the valid tuple spac
 
 Lambda predicates are compiled when the scope requires at most 1,000,000 predicate probes. The probe count is based on the dimensions selected by the predicate, not necessarily all dimensions in the product.
 
-Above the limit, the default `ProbeLimitFallback.INTERPRETED` retains the predicate as a guard and evaluates it lazily during traversal. This fallback is correctness-oriented; it does not preserve the compiled engine's prefix pruning or parallel partitioning.
+Above the limit, the default `ProbeLimitFallback.INTERPRETED` retains the predicate as a guard and evaluates it lazily during traversal. The interpreted path does not use the compiled engine's prefix pruning or parallel partitioning. It uses sequential full-width odometer traversal.
 
-With an interpreted guard, `lexOrder()`, `anyOrder()` and `isEmpty()` work. `count()`, `byRanks(...)`, `lexOrderMth(...)`, `choice(...)` and `sample(...)` throw `UnsupportedOperationException`. Traversal is sequential and uses a full-width odometer. Predicates must be deterministic and side-effect-free. Use `ProbeLimitFallback.THROW` to reject over-limit rules instead.
+With an interpreted guard, `lexOrder()`, `anyOrder()` and `isEmpty()` work. `count()`, `byRanks(...)`, `lexOrderMth(...)`, `choice(...)` and `sample(...)` throw `UnsupportedOperationException`. Use `ProbeLimitFallback.THROW` to reject over-limit rules instead. Predicates must be deterministic and side-effect-free.
+
+The project has also benchmarked interpreted traversal against an equivalent Stream implementation and observed the interpreted fallback performing better in the tested workloads. That is a separate comparison from the compiled-engine benchmark below; no universal speedup is implied. Workload, predicate cost, dimension sizes and tuple-consumption logic affect the result.
 
 ## Performance evidence
 
-The project compares Conditional Product with an incrementally pruned Stream, not only a naive full-product filter. Current project benchmark summaries report approximately 2× faster execution in measured workloads where more than 50% of tuples are valid, and many-times-faster results when fewer than 5% are valid. Full traversal has also been measured on workloads with approximately 756.9 million valid configurations.
+The published Conditional Product comparison uses five dimensions (Operating System, Browser, Network, Database and Region) and compares compiled pairwise rules and the Lambda Engine with an incrementally pruned Java Stream. At dimension size 150, the measured speedups over the pruned Stream range from approximately 1.49× to 1.98× across validity ratios from about 2% to 75%. The compiled and Lambda timings are close in this workload.
 
-These are workload-specific observations, not guarantees. Dimension sizes, validity ratio, rule structure, predicate cost, JVM and tuple-consumption work all matter. The uploaded v5.0.0 comparison document contains a separate JMH experiment; its figures belong to that historical workload and should not be presented as universal v6.0.0 results.
+These figures describe that particular full-traversal benchmark; they are not measurements of the interpreted fallback and are not performance guarantees. The benchmark summary and its workload details are documented in the project's [full technical reference](https://deepeshpatel.github.io/jnumbertools/llms-full.txt).
 
 ## Choosing an approach
 
@@ -65,4 +67,4 @@ These are workload-specific observations, not guarantees. Dimension sizes, valid
 - General CNF, SAT solving, optimization or unsatisfiable-core workflows: use a dedicated solver.
 
 - [Product API guide](../products/README.md)
-- [Full API examples](https://deepeshpatel.github.io/jnumbertools/llms-full.txt)
+- [Full API examples and benchmark details](https://deepeshpatel.github.io/jnumbertools/llms-full.txt)
