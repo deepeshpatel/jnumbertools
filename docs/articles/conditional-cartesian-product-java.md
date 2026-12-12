@@ -23,8 +23,7 @@ The rule builder expresses the relationships directly. Pairwise rules are approp
 var feasible = Product.conditional(cores, memoryGb, budget)
     .withLambda(cores, memoryGb, budget)
     .when((c, m, b) -> c * m <= b)
-    .andWhen(memoryGb, budget)
-    .when((m, b) -> m * 2 <= b);
+    .andWhen(memoryGb, budget).matches((m, b) -> m * 2 <= b);
 ```
 
 Typed whole-product predicate overloads are available for one through five dimensions. The no-argument `withLambda()` form provides an array-based predicate for arbitrary dimension counts. Scoped predicates inspect only the dimensions selected for that rule.
