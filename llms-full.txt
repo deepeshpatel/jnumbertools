@@ -579,3 +579,17 @@ Observations:
 The Simple Product comparison uses nested Java Streams for an unrestricted Cartesian product. The Conditional Product comparison uses an incrementally pruned Stream, which is a stronger baseline than generating the complete product and filtering afterward. Their speedup figures therefore describe different workloads and should not be compared directly.
 
 The Simple Product figures above use the supplied JMH measurements. The Conditional Product figures use the supplied main-method benchmark output, treated here as benchmark measurements for the current comparison. The benchmark configurations, JVM, warmup, measurement rounds, and tuple-consumption logic affect results. Actual performance depends on dimension sizes, validity ratios, constraint structure, and the work performed for each tuple.
+
+
+---
+
+# Technical articles
+
+The published technical articles are available at https://deepeshpatel.github.io/jnumbertools/articles/ . They provide explanatory context and examples for the APIs documented above.
+
+- Cartesian Product Generation in Java: Why Use JNumberTools Instead of Java Streams? — https://deepeshpatel.github.io/jnumbertools/articles/cartesian-product-java/
+- Efficient Conditional Cartesian Product Generation in Java — https://deepeshpatel.github.io/jnumbertools/articles/conditional-cartesian-product-java/
+- Beyond Factoradics: The Permutational Number System — https://deepeshpatel.github.io/jnumbertools/articles/permutational-number-system/
+- Finding the N-th Permutation Without Generating All Permutations — https://deepeshpatel.github.io/jnumbertools/articles/nth-permutation-without-enumeration/
+- Integer Partitions in Java: Generation, Counting, Ranking and Unranking — https://deepeshpatel.github.io/jnumbertools/articles/integer-partitions-java/
+- JNumberTools vs PySAT — https://deepeshpatel.github.io/jnumbertools/articles/JNumberTools-Vs-PySAT-comparison/

@@ -1,6 +1,6 @@
 # JNumberTools
 
-> Lightweight, zero-runtime-dependency Java 17+ library for combinatorics and number theory, with an intuitive builder API for everyday tasks and advanced capabilities when needed: lazy generation, exact counting, arbitrary-precision (`BigInteger`) ranking/unranking, and simple, constrained and conditional Cartesian products. Over-limit Lambda predicates use an interpreted traversal fallback by default.
+> Lightweight, zero-runtime-dependency Java 21+ library for combinatorics and number theory, with an intuitive builder API for everyday tasks and advanced capabilities when needed: lazy generation, exact counting, arbitrary-precision (`BigInteger`) ranking/unranking, and simple, constrained and conditional Cartesian products. Over-limit Lambda predicates use an interpreted traversal fallback by default.
 
 JNumberTools provides lazy iterator/stream generators and mathematical utilities.
 
@@ -9,7 +9,7 @@ JNumberTools provides lazy iterator/stream generators and mathematical utilities
 ## Coordinates & runtime
 
 - Maven: `io.github.deepeshpatel:jnumbertools:6.0.0`
-- Java: 21+
+- Java: 17+
 - Runtime dependencies: none
 - License: Apache-2.0
 
@@ -96,6 +96,16 @@ Benchmarks against Java Stream implementations show:
 - **Scale tested:** Conditional Product completed full traversal of up to approximately 756.9 million valid configurations.
 
 The Simple Product and Conditional Product figures come from different workloads and baselines; do not compare their speedup figures directly. These are benchmark observations, not guarantees. Performance depends on dimension sizes, validity ratios, constraint structure, and tuple-consumption costs.
+
+## Articles
+
+- [Articles index](https://deepeshpatel.github.io/jnumbertools/articles/)
+- [Cartesian Product Generation in Java: Why Use JNumberTools Instead of Java Streams?](https://deepeshpatel.github.io/jnumbertools/articles/cartesian-product-java/)
+- [Efficient Conditional Cartesian Product Generation in Java](https://deepeshpatel.github.io/jnumbertools/articles/conditional-cartesian-product-java/)
+- [Beyond Factoradics: The Permutational Number System](https://deepeshpatel.github.io/jnumbertools/articles/permutational-number-system/)
+- [Finding the N-th Permutation Without Generating All Permutations](https://deepeshpatel.github.io/jnumbertools/articles/nth-permutation-without-enumeration/)
+- [Integer Partitions in Java: Generation, Counting, Ranking and Unranking](https://deepeshpatel.github.io/jnumbertools/articles/integer-partitions-java/)
+- [JNumberTools vs PySAT](https://deepeshpatel.github.io/jnumbertools/articles/JNumberTools-Vs-PySAT-comparison/)
 
 ## Documentation
 

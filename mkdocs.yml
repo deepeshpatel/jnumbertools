@@ -41,3 +41,11 @@ nav:
   - Ranking and Unranking: ranking/README.md
   - Number Systems: numbersystem/README.md
   - Math Functions: calculator/README.md
+  - Articles:
+      - Overview: articles/README.md
+      - Cartesian Product vs Streams: articles/cartesian-product-java.md
+      - Conditional Cartesian Product: articles/conditional-cartesian-product-java.md
+      - Permutational Number System: articles/permutational-number-system.md
+      - N-th Permutation: articles/nth-permutation-without-enumeration.md
+      - Integer Partitions: articles/integer-partitions-java.md
+      - JNumberTools vs PySAT: articles/JNumberTools-Vs-PySAT-comparison.md
