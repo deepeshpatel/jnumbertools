@@ -50,7 +50,7 @@ Above the limit, the default `ProbeLimitFallback.INTERPRETED` retains the predic
 
 With an interpreted guard, `lexOrder()`, `anyOrder()` and `isEmpty()` work. `count()`, `byRanks(...)`, `lexOrderMth(...)`, `choice(...)` and `sample(...)` throw `UnsupportedOperationException`. Use `ProbeLimitFallback.THROW` to reject over-limit rules instead. Predicates must be deterministic and side-effect-free.
 
-The project has also benchmarked interpreted traversal against an equivalent Stream implementation and observed the interpreted fallback performing better in the tested workloads. That is a separate comparison from the compiled-engine benchmark below; no universal speedup is implied. Workload, predicate cost, dimension sizes and tuple-consumption logic affect the result.
+The interpreted fallback is a separate execution path from the compiled engine. It evaluates the predicate during sequential full-width traversal and does not use the compiled engine's prefix pruning. Performance depends on workload, predicate cost, dimension sizes and tuple-consumption logic; no quantified interpreted-fallback comparison is published here.
 
 ## Performance evidence
 
