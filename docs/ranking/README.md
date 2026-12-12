@@ -1,4 +1,15 @@
 [Home](../../README.md)
+</br>[Permutation Generators](../permutations/README.md)
+</br>[Derangement Generators](../derangements/README.md)
+</br>[Combination Generators](../combinations/README.md)
+</br>[Set/Subset Generators](../sets/README.md)
+</br>[Cartesian Product Generators](../products/README.md)
+</br>[Integer Partitions](../partitions/README.md)
+</br>[Math Functions](../calculator/README.md)
+</br>[Ranking Algorithms](../ranking/README.md)
+</br>[Number System Algorithms](../numbersystem/README.md)
+
+[Home](../../README.md)
 
 # Ranking and Unranking
 
@@ -72,3 +83,14 @@ int[] decoded = unranker.unique(rank, 3);
 ```
 
 Ranking and unranking validate their inputs. See [Validation rules](../../.agents/skills/jnumbertools-engineering/references/ValidationRules.md) for the exact validation contract.
+
+[Home](../../README.md)
+</br>[Permutation Generators](../permutations/README.md)
+</br>[Derangement Generators](../derangements/README.md)
+</br>[Combination Generators](../combinations/README.md)
+</br>[Set/Subset Generators](../sets/README.md)
+</br>[Cartesian Product Generators](../products/README.md)
+</br>[Integer Partitions](../partitions/README.md)
+</br>[Math Functions](../calculator/README.md)
+</br>[Ranking Algorithms](../ranking/README.md)
+</br>[Number System Algorithms](../numbersystem/README.md)

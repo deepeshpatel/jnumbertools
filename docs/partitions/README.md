@@ -1,3 +1,14 @@
+[Home](../../README.md)
+</br>[Permutation Generators](../permutations/README.md)
+</br>[Derangement Generators](../derangements/README.md)
+</br>[Combination Generators](../combinations/README.md)
+</br>[Set/Subset Generators](../sets/README.md)
+</br>[Cartesian Product Generators](../products/README.md)
+</br>[Integer Partitions](../partitions/README.md)
+</br>[Math Functions](../calculator/README.md)
+</br>[Ranking Algorithms](../ranking/README.md)
+</br>[Number System Algorithms](../numbersystem/README.md)
+
 # Integer Partitions
 
 An integer partition expresses a non-negative integer as a sum of positive integers. Each result is an immutable list of positive parts in non-increasing order. The empty list is the single partition of zero.
@@ -59,3 +70,14 @@ Both random-selection operations use the selected order's rank space.
 - Parts are positive and non-increasing.
 - Counts and ranks use `BigInteger`.
 - Generators are lazy and re-iterable.
+
+[Home](../../README.md)
+</br>[Permutation Generators](../permutations/README.md)
+</br>[Derangement Generators](../derangements/README.md)
+</br>[Combination Generators](../combinations/README.md)
+</br>[Set/Subset Generators](../sets/README.md)
+</br>[Cartesian Product Generators](../products/README.md)
+</br>[Integer Partitions](../partitions/README.md)
+</br>[Math Functions](../calculator/README.md)
+</br>[Ranking Algorithms](../ranking/README.md)
+</br>[Number System Algorithms](../numbersystem/README.md)

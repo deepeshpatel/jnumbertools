@@ -4,6 +4,7 @@
 </br>[Combination Generators](../combinations/README.md)
 </br>[Set/Subset Generators](../sets/README.md)
 </br>[Cartesian Product Generators](../products/README.md)
+</br>[Integer Partitions](../partitions/README.md)
 </br>[Math Functions](../calculator/README.md)
 </br>[Ranking Algorithms](../ranking/README.md)
 </br>[Number System Algorithms](../numbersystem/README.md)
@@ -50,8 +51,6 @@ JNumberTools provides the following 23 permutation generation APIs. All m<sup>th
 ---
 
 ### 1. Unique Permutation Generators
-
-**Static entry point:** `Permutation`. Add `import io.github.deepeshpatel.jnumbertools.entrypoint.Permutation;` to use the examples in a Java source file.
 
 #### 1.1 Unique permutation in lex order
 Used to generate all n! unique permutations of n elements in lexicographical order.
@@ -309,7 +308,7 @@ Permutation
 Generates random k-permutations with duplicates allowed.
 
 ```java
-// Generates 20 k-permutations for n=20 and k=5, which may contain duplicates
+// Generates 20 k-permutations for n=10 and k=5, which may contain duplicates
 Permutation
     .nPk(10, 5)
     .choice(20, new java.util.Random())
@@ -320,7 +319,7 @@ Permutation
 Generates random k-permutations without duplicates.
 
 ```java
-// Generates 20 k-permutations for n=20 and k=5, without duplicates
+// Generates 20 k-permutations for n=10 and k=5, without duplicates
 Permutation
     .nPk(10, 5)
     .sample(20, new java.util.Random())
@@ -417,6 +416,7 @@ Permutation
 </br>[Combination Generators](../combinations/README.md)
 </br>[Set/Subset Generators](../sets/README.md)
 </br>[Cartesian Product Generators](../products/README.md)
+</br>[Integer Partitions](../partitions/README.md)
 </br>[Math Functions](../calculator/README.md)
 </br>[Ranking Algorithms](../ranking/README.md)
 </br>[Number System Algorithms](../numbersystem/README.md)

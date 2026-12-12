@@ -4,6 +4,7 @@
 </br>[Combination Generators](../combinations/README.md)
 </br>[Set/Subset Generators](../sets/README.md)
 </br>[Cartesian Product Generators](../products/README.md)
+</br>[Integer Partitions](../partitions/README.md)
 </br>[Math Functions](../calculator/README.md)
 </br>[Ranking Algorithms](../ranking/README.md)
 </br>[Number System Algorithms](../numbersystem/README.md)
@@ -29,8 +30,6 @@ compatible, enabling rapid access to very large ranks.
 ### 1. Derangement in lex order
 Generates all derangements of the given elements in lexicographical order.
 A derangement is a permutation where no element appears in its original position.
-
-**Static entry point:** `Derangement`. Add `import io.github.deepeshpatel.jnumbertools.entrypoint.Derangement;` to use the examples in a Java source file.
 
 ```java
 // All derangements of [0,1,2,3] in lex order
@@ -112,7 +111,7 @@ Derangement
 </br>[Combination Generators](../combinations/README.md)
 </br>[Set/Subset Generators](../sets/README.md)
 </br>[Cartesian Product Generators](../products/README.md)
+</br>[Integer Partitions](../partitions/README.md)
 </br>[Math Functions](../calculator/README.md)
 </br>[Ranking Algorithms](../ranking/README.md)
 </br>[Number System Algorithms](../numbersystem/README.md)
-

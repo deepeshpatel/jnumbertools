@@ -1,6 +1,6 @@
 # JNumberTools — Full API Examples
 
-JNumberTools is a Java 17+ library for combinatorics and number theory. It provides generators for permutations, derangements, combinations, subsets, integer partitions and three Cartesian product builder families: Simple Product, Constrained Product and Pre-Compiled Conditional Product (with Pairwise Rules and a Lambda Engine), together with ranking, unranking, number-system representations and mathematical functions.
+JNumberTools is a Java 21+ library for combinatorics and number theory. It provides generators for permutations, derangements, combinations, subsets, integer partitions and three Cartesian product builder families: Simple Product, Constrained Product and Pre-Compiled Conditional Product (with Pairwise Rules and a Lambda Engine), together with ranking, unranking, number-system representations and mathematical functions.
 
 ## Common conventions
 
@@ -175,9 +175,7 @@ A subset generator includes the empty set `[]` (the empty set, ∅) when using `
 
 ---
 
----
-
-# Integer Partitions
+# 4. Integer Partitions
 
 An integer partition expresses a non-negative integer as a sum of positive integers. Each result is an immutable list of positive integers in non-increasing order. The empty list is the single partition of zero.
 
@@ -389,7 +387,7 @@ Ranks are represented using `BigInteger`.
 | Description | API | Output |
 |---|---|---|
 | Decode rank 5 into a permutation of 3 elements. | `Unrank.permutation().unique(BigInteger.valueOf(5), 3);` | `[2,1,0]` |
-| Determine the smallest permutation size capable of containing rank 5. | `Unrank.permutation().uniqueMinimumSize(BigInteger.valueOf(5));` | An integer permutation. |
+| Determine the smallest permutation size capable of containing rank 5. | `Unrank.permutation().uniqueMinimumSize(BigInteger.valueOf(5));` | An `int[]` permutation of length 3. |
 | Decode rank 5 into a k-permutation from 8 elements, selecting 3. | `Unrank.permutation().k(BigInteger.valueOf(5), 8, 3);` | An integer array of length 3. |
 | Decode rank 5 into a repetitive permutation with 2 types and length 4. | `Unrank.permutation().repetitive(BigInteger.valueOf(5), 2, 4);` | An integer array of length 4. |
 | Decode rank 2 into a multiset permutation with frequencies 2 and 1. | `Unrank.permutation().multiset(BigInteger.valueOf(2), 2, 1);` | An integer array containing two occurrences of type 0 and one of type 1. |

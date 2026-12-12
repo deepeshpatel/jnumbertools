@@ -4,6 +4,7 @@
 </br>[Combination Generators](../combinations/README.md)
 </br>[Set/Subset Generators](../sets/README.md)
 </br>[Cartesian Product Generators](../products/README.md)
+</br>[Integer Partitions](../partitions/README.md)
 </br>[Math Functions](../calculator/README.md)
 </br>[Ranking Algorithms](../ranking/README.md)
 </br>[Number System Algorithms](../numbersystem/README.md)
@@ -40,8 +41,6 @@ JNumberTools provides the following 15 combination generation APIs. All m<sup>th
 ---
 
 ### 1. Unique Combinations
-
-**Static entry point:** `Combination`. Add `import io.github.deepeshpatel.jnumbertools.entrypoint.Combination;` to use the examples in a Java source file.
 
 #### 1.1 Unique combination in lex order
 Selection of r distinct items out of n elements, also known as n-Choose-r. Generates all combinations in lexicographical order.
@@ -208,7 +207,7 @@ Combination
 ### 3. Repetitive Combinations
 
 #### 3.1 Repetitive combination in lex order
-Generates all combinations of r items from n elements with repetition allowed, also known as n+Choose-r, in lexicographical order.
+Generates all combinations of r items from n elements with repetition allowed, also known as (n+r-1)-Choose-r, in lexicographical order.
 
 ```java
 // All combinations of 3 numbers with repetition from [0,5) in lex order
@@ -280,6 +279,7 @@ Combination
 </br>[Combination Generators](../combinations/README.md)
 </br>[Set/Subset Generators](../sets/README.md)
 </br>[Cartesian Product Generators](../products/README.md)
+</br>[Integer Partitions](../partitions/README.md)
 </br>[Math Functions](../calculator/README.md)
 </br>[Ranking Algorithms](../ranking/README.md)
 </br>[Number System Algorithms](../numbersystem/README.md)
