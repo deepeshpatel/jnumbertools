@@ -28,6 +28,7 @@ public class MarkdownFilesTest {
             "docs/derangements/README.md",
             "docs/numbersystem/README.md",
             "docs/permutations/README.md",
+            "docs/partitions/README.md",
             "docs/products/README.md",
             "docs/ranking/README.md",
             "docs/sets/README.md"
