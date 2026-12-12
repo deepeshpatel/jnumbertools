@@ -2,7 +2,7 @@
 
 # JNumberTools
 
-**JNumberTools** is a lightweight, zero-runtime-dependency Java library for combinatorics and number theory, requiring Java 17 or later.
+**JNumberTools** is a lightweight, zero-runtime-dependency Java library for combinatorics and number theory, requiring Java 21 or later.
 
 It provides an intuitive, fluent, builder-based API for everyday combinatorial operations such as permutations, combinations, subsets, derangements, integer partitions and Cartesian products. You can get started with just a few lines of code, without needing to understand the underlying algorithms or mathematical details.
 
@@ -30,7 +30,7 @@ Whether you need a simple permutation generator or are building a more sophistic
 
 ## Latest Version
 
-The next release target is **6.0.0**.
+The latest release is **6.0.0**.
 
 Add the following dependency to your project.
 
