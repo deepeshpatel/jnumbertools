@@ -39,8 +39,8 @@ Both approaches lazily traverse the same Cartesian product. For a small one-off 
 
 ```java
 BigInteger total = products.count();
-var selected = products.byRanks(
-    BigInteger.ZERO, BigInteger.valueOf(10), BigInteger.valueOf(1000));
+var selected = products.byRanks(List.of(
+    BigInteger.ZERO, BigInteger.valueOf(10), BigInteger.valueOf(1000)));
 var everyHundredth = products.lexOrderMth(100, 0);
 var choices = products.choice(5, new Random());
 var sample = products.sample(5, new Random());
@@ -68,7 +68,7 @@ Use Streams for small, straightforward, one-off pipelines. Use Simple Product wh
 </dependency>
 ```
 
-Import `io.github.deepeshpatel.jnumbertools.entrypoint.Product`. JNumberTools requires Java 17+ and has no runtime dependencies.
+Import `io.github.deepeshpatel.jnumbertools.entrypoint.Product`. JNumberTools requires Java 21+ and has no runtime dependencies.
 
 - [Product API guide](../products/README.md)
 - [GitHub](https://github.com/deepeshpatel/jnumbertools)
