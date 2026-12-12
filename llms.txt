@@ -9,7 +9,7 @@ JNumberTools provides lazy iterator/stream generators and mathematical utilities
 ## Coordinates & runtime
 
 - Maven: `io.github.deepeshpatel:jnumbertools:6.0.0`
-- Java: 21+
+- Java: 17+
 - Runtime dependencies: none
 - License: Apache-2.0
 
