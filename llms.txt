@@ -1,6 +1,6 @@
 # JNumberTools
 
-> Lightweight, zero-runtime-dependency Java 21+ library for combinatorics and number theory, with an intuitive builder API for everyday tasks and advanced capabilities when needed: lazy generation, exact counting, arbitrary-precision (`BigInteger`) ranking/unranking, and simple, constrained and conditional Cartesian products. Over-limit Lambda predicates use an interpreted traversal fallback by default.
+> Lightweight, zero-runtime-dependency Java 17+ library for combinatorics and number theory, with an intuitive builder API for everyday tasks and advanced capabilities when needed: lazy generation, exact counting, arbitrary-precision (`BigInteger`) ranking/unranking, and simple, constrained and conditional Cartesian products. Over-limit Lambda predicates use an interpreted traversal fallback by default.
 
 JNumberTools provides lazy iterator/stream generators and mathematical utilities.
 
