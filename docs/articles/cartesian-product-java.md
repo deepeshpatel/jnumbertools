@@ -68,7 +68,7 @@ Use Streams for small, straightforward, one-off pipelines. Use Simple Product wh
 </dependency>
 ```
 
-Import `io.github.deepeshpatel.jnumbertools.entrypoint.Product`. JNumberTools requires Java 21+ and has no runtime dependencies.
+Import `io.github.deepeshpatel.jnumbertools.entrypoint.Product`. JNumberTools requires Java 17+ and has no runtime dependencies.
 
 - [Product API guide](../products/README.md)
 - [GitHub](https://github.com/deepeshpatel/jnumbertools)
